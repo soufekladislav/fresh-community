@@ -69,6 +69,11 @@ final class ARC_Admin {
         foreach(['show_shop'=>'Zobrazit produkty z WooCommerce','show_premium'=>'Zobrazit položky Premium','show_affiliate'=>'Zobrazit referenční program','show_youtube'=>'Nabídnout odesílání videa na YouTube','global_navigation'=>'Zobrazovat spodní navigaci na všech stránkách webu','woo_dashboard'=>'Nahradit úvodní nástěnku WooCommerce komunitou','sport_fields'=>'Zobrazovat sportovní údaje v profilu'] as $key=>$label){
             echo '<p><label><input type="checkbox" name="arc_'.esc_attr($key).'" value="1" '.checked(!empty($config[$key]),true,false).'> '.esc_html($label).'</label></p>';
         }
+        echo '<h3>Komunitní články – frontend publisher</h3>';
+        echo '<p><label><input type="checkbox" name="arc_publisher_enabled" value="1" ' . checked(!empty($config['publisher_enabled']),true,false) . '> Povolit veřejným komunitním profilům publikovat články ihned</label></p>';
+        echo '<p><label><strong>Hlavní kategorie blogu</strong><br>';
+        wp_dropdown_categories(['taxonomy'=>'category','hide_empty'=>false,'name'=>'arc_publisher_category_id','selected'=>absint($config['publisher_category_id']),'show_option_none'=>'— vyberte Blog a jeho podkategorie —','option_none_value'=>0,'hierarchical'=>true]);
+        echo '</label></p><p class="description">Shortcode [ar_community_submit_article]. Publikovat mohou jen přihlášení členové s veřejným komunitním profilem. Články lze zařadit pouze do vybrané kategorie a jejích podkategorií. Obrázky používají knihovnu WordPress; redakce může článek kdykoli skrýt.</p>';
         echo '<h3>Registrace a přístup</h3>';
         echo '<p><label><strong>Režim komunity</strong><br><select name="arc_registration_mode"><option value="invite" '.selected((string)$config['registration_mode'],'invite',false).'>Uzavřená – pouze na pozvánku</option><option value="public" '.selected((string)$config['registration_mode'],'public',false).'>Veřejná registrace</option></select></label></p>';
         echo '<p class="description">Uzavřený režim omezuje přístup komunitního API a registraci přes standardní WordPress/Woo formuláře. Google registrace nového účtu se v tomto režimu nepovoluje. Nastavení povolení registrace uživatelů ve WordPressu se nepřepisuje.</p>';
