@@ -330,3 +330,20 @@
 .arc-comment-row{display:flex;align-items:flex-start;gap:7px}.arc-live .arc-comment-avatar{flex:0 0 28px;width:28px!important;height:28px!important;object-fit:cover!important;border-radius:50%!important}.arc-comment-empty-avatar{display:flex;align-items:center;justify-content:center;background:#333;color:#a0c527;font-size:9px;font-weight:700}.arc-comment-row .arc-post-comment{flex:1 1 auto;min-width:0}.arc-live .arc-comment-author{font-weight:700;font-size:12px;color:#343434!important;text-decoration:none}
 
 .arc-photo-source-actions{display:flex;gap:10px;flex-wrap:wrap;margin:9px 0}.arc-photo-source-actions button{border:1px solid #b4ce8e;background:#f1f7e8;color:#28382a;border-radius:11px;cursor:pointer;padding:10px 15px;font-size:14px;min-height:44px}
+
+/* Share cards – readable editorial preview with a prominent image. */
+.arc-live .arc-repost-source.arc-repost-article{display:grid;grid-template-columns:minmax(180px,36%) minmax(0,1fr);align-items:start;gap:18px;padding:15px;margin-top:12px;background:#fafcf6;border:1px solid #dfe7d3;border-radius:16px;min-width:0}
+.arc-live .arc-repost-article .arc-repost-cover{display:block;min-width:0;overflow:hidden;border-radius:12px;background:#fff}
+.arc-live .arc-repost-article .arc-repost-cover img{display:block;width:100%!important;height:185px!important;object-fit:cover!important;max-width:none!important;margin:0!important;border-radius:12px!important}
+.arc-live .arc-repost-article-copy{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:7px}
+.arc-live .arc-repost-article-copy strong,.arc-live .arc-repost-article-copy small{display:block;margin:0}
+.arc-live .arc-repost-article-copy strong{font:800 16px/1.35 Poppins,sans-serif}
+.arc-live .arc-repost-article-copy p{font:400 12px/1.55 Poppins,sans-serif;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.arc-live .arc-repost-article-copy .arc-repost-read{margin-top:auto;font-size:12px;font-weight:700;color:#709810!important;text-decoration:none}
+@media(max-width:680px){
+  .arc-live .arc-repost-source.arc-repost-article{display:flex;flex-direction:column;gap:10px;padding:12px}
+  .arc-live .arc-repost-article .arc-repost-cover{width:100%}
+  .arc-live .arc-repost-article .arc-repost-cover img{width:100%!important;height:auto!important;aspect-ratio:16/10;object-fit:cover!important}
+  .arc-live .arc-repost-article-copy{width:100%;gap:5px}
+  .arc-live .arc-repost-article-copy p{-webkit-line-clamp:3;font-size:12px;line-height:1.45}
+}

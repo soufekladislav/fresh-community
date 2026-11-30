@@ -169,3 +169,13 @@
 /* beta10.1 – visibly show own profile privacy and public visibility controls. */
 .arc-public-visibility,.arc-profile-vis,.arc-side-visibility{font:600 12px/1.5 Poppins,Arial,sans-serif;color:#5b6152;margin:5px 0 12px}
 [data-arc-audience-help]{display:block;padding:5px 0 0;color:#666;font:400 12px/1.4 Poppins,Arial,sans-serif}
+
+/* A narrow public profile uses a portrait above its biography, not squeezed beside it. */
+@media(max-width:600px){
+  .arc-public-profile .arc-public-hero{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:17px}
+  .arc-public-profile .arc-profile-avatar{width:145px;height:145px;min-width:145px;align-self:center;flex:none}
+  .arc-public-profile .arc-public-hero-text{width:100%;min-width:0}
+  .arc-public-profile .arc-public-hero h1{font-size:23px!important;line-height:1.25}
+  .arc-public-profile .arc-public-bio{font-size:13px;line-height:1.55}
+  .arc-public-profile .arc-profile-social{width:100%;border-left:0;border-top:1px solid #e6e6e6;padding:14px 0 0}
+}
