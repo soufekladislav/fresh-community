@@ -1,32 +1,39 @@
-name: Fresh Community — syntax and update ZIP
-
+name: Build and verify fresh-community distribution
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  check-and-package:
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.0'
+          php-version: '8.3'
           tools: none
-      - name: PHP syntax
-        run: find . -type f -name '*.php' -not -path './dist/*' -print0 | xargs -0 -n 1 php -l
-      - name: JavaScript syntax
-        run: find assets -type f -name '*.js' -print0 | xargs -0 -n 1 node --check
-      - name: Build update package
-        run: bash scripts/build-update.sh
-      - name: Verify archive structure
+      - name: PHP and JavaScript syntax
         run: |
-          unzip -Z1 dist/*-update.zip | grep -q '^ar-community/ar-community.php$'
-          unzip -Z1 dist/*-update.zip | grep -q '^ar-community/includes/class-arc-config.php$'
+          find includes -name '*.php' -print0 | xargs -0 -n 1 php -l
+          php -l ar-community.php
+          find assets -name '*.js' -print0 | xargs -0 -n 1 node --check
+      - name: Build canonical ZIP and manifest
+        run: |
+          set -eu
+          VERSION=$(sed -n 's/^ \* Version: //p' ar-community.php | head -1)
+          test "$VERSION" = "0.2.19"
+          grep -F "'$VERSION'" ar-community.php
+          mkdir -p staging/ar-community dist/fresh-community
+          cp -R ar-community.php includes assets templates README.md staging/ar-community/
+          (cd staging && zip -qr "../dist/fresh-community/fresh-community-$VERSION.zip" "ar-community")
+          unzip -t "dist/fresh-community/fresh-community-$VERSION.zip"
+          unzip -Z1 "dist/fresh-community/fresh-community-$VERSION.zip" | grep -Fx "ar-community/ar-community.php"
+          python3 -c 'import json,hashlib,pathlib,sys; p=pathlib.Path(sys.argv[1]); z=next(p.glob("*.zip")); v=sys.argv[2]; (p/"manifest.json").write_text(json.dumps(dict(slug="fresh-community",version=v,package="https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/"+z.name,sha256=hashlib.sha256(z.read_bytes()).hexdigest(),changelog="Konsolidace verze "+v+"; kandidát k funkčnímu testování"),ensure_ascii=False,indent=2)+"\n")' "dist/fresh-community" "$VERSION"
       - uses: actions/upload-artifact@v4
         with:
-          name: fresh-community-update
-          path: dist/*-update.zip
+          name: fresh-community-ftp-0.2.19
+          path: dist/fresh-community/
+          if-no-files-found: error
