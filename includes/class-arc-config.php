@@ -30,6 +30,8 @@ final class ARC_Config {
             'global_navigation' => $legacy ? 1 : 0,
             'woo_dashboard' => $legacy ? 1 : 0,
             'sport_fields' => $legacy ? 1 : 0,
+            'publisher_enabled' => 1,
+            'publisher_category_id' => 0,
             'icon_192' => '',
             'icon_512' => '',
             'theme_color' => '#343434',
@@ -112,7 +114,9 @@ final class ARC_Config {
         foreach (['theme_color','background_color'] as $key) {
             $values[$key] = sanitize_hex_color((string) wp_unslash($post['arc_'.$key] ?? '')) ?: $defaults[$key];
         }
-        foreach (['show_shop','show_premium','show_affiliate','show_youtube','global_navigation','woo_dashboard','sport_fields'] as $key) {
+        $values['publisher_category_id'] = absint($post['arc_publisher_category_id'] ?? 0);
+        if ($values['publisher_category_id'] && !term_exists($values['publisher_category_id'], 'category')) $values['publisher_category_id'] = 0;
+        foreach (['show_shop','show_premium','show_affiliate','show_youtube','global_navigation','woo_dashboard','sport_fields','publisher_enabled'] as $key) {
             $values[$key] = !empty($post['arc_'.$key]) ? 1 : 0;
         }
         update_option(self::OPTION, array_replace($old, $values), false);
