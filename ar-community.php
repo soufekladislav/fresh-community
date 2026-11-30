@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Fresh Community
  * Description: Konfigurovatelné komunitní prostředí pro WordPress – profily, přátelé, příspěvky a mikrokomunity.
- * Version: 0.2.19
- * Update URI: https://github.com/soufekladislav/fresh-community
+ * Version: 0.2.20
+ * Update URI: https://www.freshcrackers.cz/fresh-community
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Text Domain: ar-community
@@ -17,10 +17,12 @@
  * Fresh Tabs: Nastavení|admin.php?page=ar-community
  */
 defined('ABSPATH') || exit;
-define('ARC_VERSION', '0.2.19');
+define('ARC_VERSION', '0.2.20');
 define('ARC_FILE', __FILE__);
 define('ARC_PATH', plugin_dir_path(__FILE__));
 define('ARC_URL', plugin_dir_url(__FILE__));
+require_once ARC_PATH . 'includes/class-arc-updates.php';
+ARC_Updates::boot();
 require_once ARC_PATH . 'includes/class-arc-config.php';
 require_once ARC_PATH . 'includes/class-arc-publisher.php';
 require_once ARC_PATH . 'includes/class-arc-access.php';
