@@ -1,5 +1,5 @@
 # Fresh Community
-**WordPress plugin pro vlastní mikrokomunitu** · vývojová verze `0.2.0-beta.10.18`.
+**WordPress plugin pro vlastní mikrokomunitu** · aktuální verze `0.2.20`.
 
 Fresh Community přidává na stávající WordPress web komunitní zeď, členské profily, přátele, pozvánky, příspěvky, reakce, komentáře, oznámení, zpětnou vazbu a možnost PWA instalace. Referenční implementace se jmenuje **Adrenaline Live** na Adrenaline Race. Cílem je použitelný základ také pro jiné komunity, např. Fresh Develop nebo podnikatelskou komunitu Fresh Crackers.
 
@@ -30,7 +30,7 @@ Aktualizační ZIP vytvoříte:
 ```bash
 bash scripts/build-update.sh
 ```
-Výstup do `dist/fresh-community-0.2.0-beta.10.18-update.zip`. Soubory můžete nahrát jako **náhradu stávajícího pluginu** přes administraci WordPressu. Automatický update server prozatím není součástí projektu.
+Výstup do `dist/fresh-community-0.2.20-update.zip`. Soubory můžete nahrát jako **náhradu stávajícího pluginu** přes administraci WordPressu. Od verze 0.2.20 plugin kontroluje centrální manifest Fresh Crackers a ověřuje SHA-256 aktualizace. Jednorázově ručně nahraďte starou instalaci ZIPem z `Download/`; následně publikujte ZIP a manifest.json do stejnojmenné distribuční složky fresh-community na FTP.
 
 Podrobný postup: [Aktualizace a nastavení](docs/AKTUALIZACE-A-NASTAVENI.md).
 
@@ -50,6 +50,12 @@ Pro čistý web otevřete **Fresh Community → První instalace** a bezpečně 
 Technické prefixy `ARC_*`, shortcody `[ar_live]`, `[ar_community_account]` a databázové klíče se **nepřejmenovávají**. WooCommerce vlastní objednávky/platby, Fresh Affiliate vlastní provize a stávající Stripe billing starého Adrenaline Live zůstává oddělený. Nenasazujte přímo na produkci bez zálohy a staging testu.
 
 Historické dokumenty `README-ADRENALINE-LIVE.md`, `docs/ARCHITEKTURA-0.2.md` a dřívější changelogy popisují tehdejší vydání, nikoli automaticky současný stav. Stav implementace a známé úkoly evidujeme v [GitHub Issues](https://github.com/soufekladislav/fresh-community/issues).
+
+## Změny 0.2.20
+- Zapojen samostatný aktualizační klient a sjednocena Update URI.
+- Zachován instalační adresář `ar-community/`, bez změny databázových klíčů.
+- Aktualizační balíčky a manifest se sestavují do `Download/`.
+- Živá aktualizace na vyšší verzi zatím vyžaduje ověření.
 
 ## Vývoj
 PHP 8.0+, WordPress 6.3+. Změny vyvíjejte přes samostatnou větev a PR, po syntaktické kontrole proveďte testy na stagingu s dvěma uživateli (privátní obsah, přátelé, komentáře, registrace, e-mail, PWA; v případě AR také Woo, affiliate, Stripe a YouTube). Žádná změna v GitHubu se sama nenasazuje na produkční WordPress.
