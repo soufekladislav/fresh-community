@@ -9,6 +9,7 @@ Fresh Community přidává na stávající WordPress web komunitní zeď, člens
 - Sdílený účet `wp_users` (nezakládá vlastní uživatelskou databázi), volitelná integrace WooCommerce a přihlášení Google.
 - Profily s viditelností `private`, `network` (schválení přátelé), `public`; sociální vztahy oddělené od affiliate provizí.
 - Komunitní zeď, fotografie, komentáře, reakce, oznámení, pozvání přátel, zpětná vazba.
+- **Komunitní články (PR #27):** přihlášení členové s veřejným profilem mohou přes `[ar_community_submit_article]` rovnou vydat příspěvek do administrátorem zvoleného Blogu a jeho podkategorií. Součástí je editor médií, úvodní obrázek, kontrola limitů a pravidla. Redakce může obsah následně skrýt; před produkcí je nutné bezpečnostní QA.
 - PWA (manifest, instalace, aktualizace). Kompletní serverové Web Push doručování zatím není hotové.
 - Volitelné obchodní části: produkty WooCommerce, Premium, Affiliate, YouTube kanál a sportovní profily.
 
@@ -17,6 +18,7 @@ V **Fresh Community → Nastavení** lze upravit:
 - název a krátký název komunity, popis a hlavní stránku s `[ar_live]`;
 - URL obchodu, zobrazení produktů, Premium, Affiliate a YouTube;
 - zobrazení sportovních údajů v profilu;
+- povolení frontend publisheru a kořenovou kategorii blogu (platí také pro child kategorie);
 - komunitní úvodní nástěnku ve WooCommerce a globální spodní navigaci.
 
 Stávající AR instalace se rozpoznává podle publikované stránky `/app/` se shortcode; původní nastavení zůstává výchozím stavem. Při vytváření jiné komunity zvolte vlastní stránku a název. Pro WordPress bez WooCommerce je třeba zvlášť zajistit povolenou registraci uživatelů a otestovat přihlašování.
