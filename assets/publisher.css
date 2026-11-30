@@ -1,0 +1,8 @@
+.arc-publisher-form{max-width:950px;margin:20px auto;background:#fff;border:1px solid #e5e9dd;border-radius:20px;padding:22px;font-family:Poppins,Arial,sans-serif}
+.arc-publisher-form h2{margin:0 0 15px;font-weight:800}
+.arc-publisher-form label{display:block;font-weight:650;font-size:13px;margin:15px 0 6px}
+.arc-publisher-form input[type=text],.arc-publisher-form select,.arc-publisher-form input[type=file]{width:100%;max-width:100%;min-height:42px}
+.arc-publisher-form .wp-editor-wrap{margin:9px 0 18px}
+.arc-publisher-form .arc-publisher-terms{font-size:12px;line-height:1.55;color:#555;margin:15px 0}
+.arc-publisher-form button[type=submit]{background:#343434;border:0;border-radius:25px;padding:12px 24px;color:#a0c527;font-weight:750;cursor:pointer}
+@media(max-width:600px){.arc-publisher-form{padding:14px;border-radius:14px}.arc-publisher-form h2{font-size:21px}}
