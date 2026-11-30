@@ -9,6 +9,7 @@ final class ARC_Live_Shortcodes {
     public static function app(): string {
         if(!ARC_Access::member() && ARC_Access::invite_only())return ARC_Access::denied();
         if(isset($_GET['ar_member'])) return ARC_Shortcodes::profile();
+        if(isset($_GET['arc_articles']))return ARC_Article_Editor::form();
         ARC_Shortcodes::assets(); // One existing favorite handler shared with WooCommerce and Saved.
         wp_enqueue_style('arc-live',ARC_URL.'assets/live.css',[],ARC_VERSION);
         wp_enqueue_script('arc-live',ARC_URL.'assets/live.js',[],ARC_VERSION,true);

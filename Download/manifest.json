@@ -1,7 +1,7 @@
 {
   "slug": "fresh-community",
-  "version": "0.2.20",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.20.zip",
-  "sha256": "4b0e5e4c0996404217b4d094d3c8e54962f6b97f2c791ffee12148ac5906edd7",
-  "changelog": "Aktualizační klient Fresh Community; verze 0.2.20; ověřit aktualizaci na stagingu"
+  "version": "0.2.21",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.21.zip",
+  "sha256": "ed44e336ae83008334cca8183c84703f4fe7458306aa26f6d100d7653d0e8348",
+  "changelog": "Jednotný panel členů, editace článků, prioritní zeď a náhledy sdílení. Testovací vydání – před produkcí ověřit."
 }

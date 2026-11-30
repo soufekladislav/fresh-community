@@ -9,11 +9,11 @@ const api=async(path,opt={})=>{
  const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.message||'Požadavek selhal ('+r.status+').');return data;
 };
 const el=q=>app.querySelector(q);const feed=el('[data-arc-feed]');
-let filter='all',page=1,loading=false,hasMore=false,friendsCache=null,restoringFeed=false;const cardCache=new Map();
+let filter='all',page=1,snapshot='',loading=false,hasMore=false,friendsCache=null,restoringFeed=false;const cardCache=new Map();
 // Only the page number, filter and scroll offset survive a magazine-article navigation.
 // Never persist social data or rendered private HTML to web storage.
 const feedStateKey='arc_feed_return_'+String(cfg.user||0)+'_'+location.pathname;
-const rememberFeed=()=>{try{sessionStorage.setItem(feedStateKey,JSON.stringify({page,filter,y:window.scrollY,at:Date.now(),fromArticle:true}));}catch(_){}};
+const rememberFeed=()=>{try{sessionStorage.setItem(feedStateKey,JSON.stringify({page,filter,snapshot,y:window.scrollY,at:Date.now(),fromArticle:true}));}catch(_){}};
 feed.addEventListener('click',e=>{const link=e.target.closest('a[href]');if(!link||!link.closest('[data-arc-card^="article:"]'))return;try{if(new URL(link.href).origin===location.origin)rememberFeed();}catch(_){}});
 window.addEventListener('pagehide',()=>{try{if(!sessionStorage.getItem(feedStateKey))return;const state=JSON.parse(sessionStorage.getItem(feedStateKey));state.y=window.scrollY;sessionStorage.setItem(feedStateKey,JSON.stringify(state));}catch(_){}});
 
@@ -120,12 +120,12 @@ const commentsHTML=items=>{
 const showComments=(panel,items)=>{const list=panel?.querySelector('[data-arc-comment-list]');if(list){list.innerHTML=commentsHTML(items);panel.hidden=false;}};
 const communityCard=p=>{
  const name=p.profile_url?`<a href="${esc(p.profile_url)}">${esc(p.author_alias)}</a>`:esc(p.author_alias);
- const original=p.shared?(p.shared.type==='kit'?`<div class="arc-repost-source arc-shared-kit"><small>Sdílený balíček · ${esc(p.shared.author_alias)}</small><strong>${esc(p.shared.title)}</strong><div class="arc-kit-preview-images">${(p.shared.images||[]).map(url=>`<img loading="lazy" src="${esc(url)}" alt="Produkt v balíčku">`).join('')}</div><a class="arc-kit-preview-link" href="${esc(p.shared.url)}">Prohlédnout balíček (${Number(p.shared.count)||0} produktů) →</a></div>`:p.shared.type==='article'?`<div class="arc-repost-source arc-repost-article">${p.shared.image?`<a class="arc-repost-cover" href="${esc(p.shared.url)}"><img loading="lazy" src="${esc(p.shared.image)}" alt=""></a>`:''}<div class="arc-repost-article-copy"><small>Původní článek · ${day(p.shared.date)}</small><strong><a href="${esc(p.shared.url)}">${esc(p.shared.title)}</a></strong><p>${esc(p.shared.excerpt)}</p><small>Autor: ${esc(p.shared.author_alias)}</small><a class="arc-repost-read" href="${esc(p.shared.url)}">Zobrazit odkaz →</a></div></div>`:`<div class="arc-repost-source"><strong>${esc(p.shared.author_alias)}</strong><small> Původní příspěvek · ${day(p.shared.date)}</small><p class="arc-live-story">${esc(p.shared.body)}</p>${mediaImage(p.shared)}${mediaVideo(p.shared)}</div>`):'';
+ const original=p.shared?(p.shared.type==='kit'?`<div class="arc-repost-source arc-shared-kit"><small>Sdílený balíček · ${esc(p.shared.author_alias)}</small><strong>${esc(p.shared.title)}</strong><div class="arc-kit-preview-images">${(p.shared.images||[]).map(url=>`<img loading="lazy" src="${esc(url)}" alt="Produkt v balíčku">`).join('')}</div><a class="arc-kit-preview-link" href="${esc(p.shared.url)}">Prohlédnout balíček (${Number(p.shared.count)||0} produktů) →</a></div>`:['article','product','page'].includes(p.shared.type)?`<div class="arc-repost-source arc-repost-article${p.shared.image?'':' arc-repost-no-image'}${p.shared.type==='product'?' arc-repost-product':''}">${p.shared.image?`<a class="arc-repost-cover" href="${esc(p.shared.url)}"><img loading="lazy" src="${esc(p.shared.image)}" alt=""></a>`:''}<div class="arc-repost-article-copy"><small>${esc(p.shared.label||'Článek')}</small><strong><a href="${esc(p.shared.url)}">${esc(p.shared.title)}</a></strong><p>${esc(p.shared.excerpt)}</p>${p.shared.author_alias?`<small>Autor: ${esc(p.shared.author_alias)}</small>`:''}<a class="arc-repost-read" href="${esc(p.shared.url)}">Zobrazit odkaz →</a></div></div>`:`<div class="arc-repost-source"><strong>${esc(p.shared.author_alias)}</strong><small> Původní příspěvek · ${day(p.shared.date)}</small><p class="arc-live-story">${esc(p.shared.body)}</p>${mediaImage(p.shared)}${mediaVideo(p.shared)}</div>`):'';
  const edit=p.can_edit?`<details class="arc-post-menu"><summary aria-label="Správa příspěvku">•••</summary><div class="arc-post-menu-body"><button type="button" data-arc-edit="${p.id}">Upravit</button><button type="button" data-arc-delete="${p.id}">Smazat</button></div></details>`:'';
  const comments=commentsHTML(p.comments||[]);
  return `<article class="arc-live-card arc-live-entry arc-post" data-arc-card="community:${p.id}">
  <div class="arc-post-head">${avatar(p)}<div class="arc-post-byline"><strong>${name}</strong><small>${p.shared?'Sdíleno · ':''}${day(p.date)} · ${badge(p)}${p.shared_to?' · Na zeď: '+esc(p.shared_to):''}</small></div>${edit}</div>
- ${p.body?`<p class="arc-live-story">${esc(p.body)}</p>`:''}${original}${p.shared?'':mediaImage(p)+mediaVideo(p)}
+ ${p.body?`<p class="arc-live-story">${esc(p.body)}</p>`:''}${original}${p.shared&&p.shared.type!=='community'&&p.shared.type!=='kit'?mediaImage(p)+mediaVideo(p):p.shared?'':mediaImage(p)+mediaVideo(p)}
  ${actions(p)}
  <div class="arc-live-comments" data-arc-comments-panel hidden>${p.comments_enabled?`<div data-arc-comment-list>${comments}</div>${cfg.loggedIn?`<form data-arc-comment="${p.id}"><input name="body" maxlength="800" minlength="2" placeholder="Napsat komentář…" aria-label="Napsat komentář" required><button type="submit">Odeslat</button></form><p class="arc-comment-status" role="status" aria-live="polite"></p>`:''}`:'<p>Komentáře autor vypnul.</p>'}</div>
  <div class="arc-inline-action-panel" data-arc-action-panel hidden></div>
@@ -157,9 +157,11 @@ const showDeepPost=async()=>{
 
 const loadFeed=async(reset=true)=>{
  if(loading)return;loading=true;
- if(reset){page=1;cardCache.clear();feed.innerHTML='<div class="arc-content-loader" role="status"><span class="arc-content-loader-spin" aria-hidden="true"></span><strong>Načítám příspěvky…</strong><small>Komunita připravuje obsah.</small></div>';}
+ if(reset){page=1;if(!restoringFeed)snapshot='';cardCache.clear();feed.innerHTML='<div class="arc-content-loader" role="status"><span class="arc-content-loader-spin" aria-hidden="true"></span><strong>Načítám příspěvky…</strong><small>Komunita připravuje obsah.</small></div>';}
  try{
-  const data=await api('feed?filter='+encodeURIComponent(filter)+'&page='+page);
+  let data=await api('feed?filter='+encodeURIComponent(filter)+'&page='+page+'&snapshot='+encodeURIComponent(snapshot));
+  if(data.reset){page=1;snapshot='';cardCache.clear();reset=true;data=await api('feed?filter='+encodeURIComponent(filter)+'&page=1');}
+  snapshot=data.snapshot||'';
   const html=(data.items||[]).map(item=>{cardCache.set(item.type+':'+item.id,item);return card(item);}).join('');
   if(reset){videoStop();feed.innerHTML=html||'<div class="arc-live-card">Zatím tu nic není.</div>';}
   else feed.insertAdjacentHTML('beforeend',html);
@@ -453,8 +455,8 @@ const updateSideNotifications=data=>{
 };
 const restoreFeed=async()=>{
  let state=null;try{state=JSON.parse(sessionStorage.getItem(feedStateKey)||'null');sessionStorage.removeItem(feedStateKey);}catch(_){}
- if(!state?.fromArticle||Date.now()-Number(state.at)>45*60*1000){await loadFeed();return;}
- restoringFeed=true;filter=['all','following','articles','saved'].includes(state.filter)?state.filter:'all';
+ if(!state?.fromArticle||Date.now()-Number(state.at)>25*60*1000){await loadFeed();return;}
+ restoringFeed=true;snapshot=String(state.snapshot||'');filter=['all','following','articles','saved'].includes(state.filter)?state.filter:'all';
  app.querySelectorAll('[data-arc-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.arcFilter===filter)));
  await loadFeed();
  const requested=Math.max(1,Math.min(30,Number(state.page)||1));

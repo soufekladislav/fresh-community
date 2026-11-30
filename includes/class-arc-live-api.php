@@ -59,7 +59,7 @@ final class ARC_Live_API {
     }
     public static function feed(WP_REST_Request $r): array {
         self::fresh();$p=max(1,min(50,absint($r['page']?:1)));
-        return ARC_Wall::feed(get_current_user_id(),$p,sanitize_key((string)($r['filter']?:'all')));
+        return ARC_Wall::feed(get_current_user_id(),$p,sanitize_key((string)($r['filter']?:'all')),(string)($r['snapshot']??''));
     }
     /** Canonical deep link for saved private/community posts; no generic WP permalink exposure. */
     public static function single_post(WP_REST_Request $r): array|WP_Error {

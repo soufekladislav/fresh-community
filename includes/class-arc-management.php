@@ -29,29 +29,7 @@ final class ARC_Management {
         if(isset($_GET['friend_updated']))echo '<div class="notice notice-success"><p>Přátelství bylo upraveno. Affiliate vazby se nezměnily.</p></div>';
         if(isset($_GET['member_deleted']))echo '<div class="notice notice-success"><p>Testovací účet byl odebrán. Komunitní profil a aktivní affiliate vazby byly vyčištěny. Účetní historie zůstává zachována.</p></div>';
         $selected=absint($_GET['user_id']??0);
-        if($selected){
-            $u=get_userdata($selected);
-            if($u){
-                $alias=(string)get_user_meta($selected,'_arc_profile_alias',true);
-                $bio=(string)get_user_meta($selected,ARC_Data::META_BIO,true);
-                $interests=(string)get_user_meta($selected,ARC_Data::META_INTERESTS,true);
-                $visibility=ARC_Profile::visibility($selected);
-                $avatar=(int)get_user_meta($selected,'_arc_avatar_attachment_id',true);
-                echo '<h2>Úprava člena #'.(int)$selected.' – '.esc_html($u->display_name).'</h2><form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
-                echo '<input type="hidden" name="action" value="arc_manage_member"><input type="hidden" name="user_id" value="'.(int)$selected.'">';
-                wp_nonce_field('arc_manage_member_'.$selected);
-                echo '<table class="form-table"><tr><th>Přezdívka</th><td><input class="regular-text" maxlength="65" name="alias" value="'.esc_attr($alias).'"></td></tr>';
-                echo '<tr><th>O mně (odkazy, tučné písmo)</th><td><textarea rows="6" class="large-text" name="bio">'.esc_textarea($bio).'</textarea></td></tr>';
-                echo '<tr><th>Aktivity</th><td><input class="regular-text" maxlength="250" name="interests" value="'.esc_attr($interests).'"></td></tr>';
-                echo '<tr><th>Viditelnost profilu</th><td><select name="visibility">';
-                foreach(['private'=>'Neveřejný','network'=>'Jen potvrzení přátelé','public'=>'Veřejný'] as $value=>$label)echo '<option value="'.esc_attr($value).'" '.selected($visibility,$value,false).'>'.esc_html($label).'</option>';
-                echo '</select><p class="description">Neveřejné profily bez výslovného podkladu nezveřejňuj.</p></td></tr>';
-                echo '<tr><th>ID fotografie ve WordPress médiích</th><td><input type="number" min="0" name="avatar_id" value="'.$avatar.'"><p class="description">Uveď ID obrázku z knihovny médií (0 = odebrat).</p></td></tr>';
-                echo '<tr><th>Komunitní blokace</th><td><label><input type="checkbox" name="suspended" value="1" '.checked((bool)get_user_meta($selected,'_arc_community_suspended',true),true,false).'> Zakázat nové příspěvky, reakce, pozvánky a komunitní úpravy</label><p class="description">Čtení veřejného obsahu a obchodní funkce zůstávají dostupné.</p></td></tr></table>';
-                submit_button('Uložit úpravy člena');echo '</form>';
-                echo self::delete_member_form($selected);echo '<hr>';
-            }
-        }
+        if($selected){ARC_Member_Panel::render($selected);self::admin_scripts();return;}
         $q=sanitize_text_field((string)wp_unslash($_GET['s']??''));$page=max(1,absint($_GET['paged']??1));
         echo '<form method="get"><input type="hidden" name="page" value="arc-members"><input type="search" name="s" placeholder="Jméno nebo e-mail" value="'.esc_attr($q).'"> <button class="button">Hledat</button></form>';
         $args=['number'=>30,'paged'=>$page,'orderby'=>'ID','order'=>'DESC'];
@@ -60,13 +38,16 @@ final class ARC_Management {
         echo '<table class="widefat striped" style="max-width:1250px"><thead><tr><th>WP ID</th><th>Člen</th><th>E-mail (jen admin)</th><th>Viditelnost</th><th>Stav</th><th>App / Zařízení</th><th>Rychlá správa</th></tr></thead><tbody>';
         foreach($users->get_results() as $u){
             $id=(int)$u->ID;
-            echo '<tr><td>'.(int)$id.'</td><td>'.esc_html($u->display_name).'</td><td>'.esc_html($u->user_email).'</td><td>'.esc_html(ARC_Profile::visibility($id)).'</td><td>'.(get_user_meta($id,'_arc_community_suspended',true)?'Pozastaven':'Aktivní').'</td><td>'.(class_exists('ARC_PWA_Devices')?ARC_PWA_Devices::admin_cell($id):'Nezjištěno').'</td><td><details class="arc-admin-member" id="arc-admin-member-'.$id.'"><summary class="button">Rozbalit správu</summary>';
+            echo '<tr><td>'.(int)$id.'</td><td>'.'<a href="'.esc_url(ARC_Member_Panel::url($id)).'">'.esc_html($u->display_name).'</a></td><td>'.esc_html($u->user_email).'</td><td>'.esc_html(ARC_Profile::visibility($id)).'</td><td>'.(get_user_meta($id,'_arc_community_suspended',true)?'Pozastaven':'Aktivní').'</td><td>'.(class_exists('ARC_PWA_Devices')?ARC_PWA_Devices::admin_cell($id):'Nezjištěno').'</td><td><details class="arc-admin-member" id="arc-admin-member-'.$id.'"><summary class="button">Rozbalit správu</summary>';
             echo self::member_quick_form($id);
             echo '</details></td></tr>';
         }
         echo '</tbody></table><p>Počet nalezených účtů: '.(int)$users->get_total().'.</p>';
         if($page>1)echo '<a class="button" href="'.esc_url(add_query_arg(['page'=>'arc-members','s'=>$q,'paged'=>$page-1],admin_url('admin.php'))).'">← Předchozí</a> ';
         if($page*30<(int)$users->get_total())echo '<a class="button" href="'.esc_url(add_query_arg(['page'=>'arc-members','s'=>$q,'paged'=>$page+1],admin_url('admin.php'))).'">Další →</a>';
+        self::admin_scripts();
+    }
+    private static function admin_scripts(): void {
         echo '<style>.arc-admin-member summary{cursor:pointer;white-space:nowrap}.arc-admin-member[open]{min-width:340px}.arc-admin-quick{padding:15px;background:#fafafa;border:1px solid #ddd;border-radius:8px;margin-top:8px;max-width:450px}.arc-admin-quick label{display:block;margin:9px 0}.arc-admin-quick input[type=text],.arc-admin-quick input[type=search],.arc-admin-quick textarea,.arc-admin-quick select{max-width:100%;width:100%}.arc-admin-quick .arc-friend-name{display:inline-block;margin:3px 8px 3px 0}.arc-admin-quick button{cursor:pointer}.arc-admin-options{position:relative}.arc-admin-results{max-height:170px;overflow:auto;border:1px solid #ddd;background:#fff}.arc-admin-results button{display:block;width:100%;text-align:left;padding:7px;background:#fff;border:0;border-bottom:1px solid #eee}</style>';
         echo '<script>document.addEventListener("DOMContentLoaded",function(){if(location.hash.indexOf("#arc-admin-member-")===0){var el=document.querySelector(location.hash);if(el)el.open=true}});document.addEventListener("input",function(e){var input=e.target.closest("[data-arc-admin-search]");if(!input)return;clearTimeout(input._timer);var box=input.parentNode.querySelector("[data-arc-admin-results]");var hidden=input.closest("form").querySelector("[name=friend_id]");hidden.value="";if(input.value.trim().length<2){box.innerHTML="";return;}input._timer=setTimeout(function(){var fd=new FormData();fd.set("action","arc_member_lookup");fd.set("nonce",'.wp_json_encode(wp_create_nonce('arc_member_lookup')).');fd.set("q",input.value.trim());fd.set("exclude",input.dataset.exclude||"0");fetch(ajaxurl,{method:"POST",credentials:"same-origin",body:fd}).then(r=>r.json()).then(data=>{box.replaceChildren();(data.data||[]).forEach(u=>{var b=document.createElement("button");b.type="button";b.textContent=u.name+" (#"+u.id+")";b.onclick=()=>{input.value=u.name;hidden.value=String(u.id);box.replaceChildren()};box.append(b)})}).catch(()=>{box.textContent="Vyhledávání není dostupné."})},270)});</script></div>';
     }
@@ -82,7 +63,7 @@ final class ARC_Management {
         foreach($users as $u){if((int)$u->ID!==$exclude)$result[]=['id'=>(int)$u->ID,'name'=>(string)$u->display_name];}
         wp_send_json_success($result);
     }
-    private static function member_quick_form(int $id): string {
+    public static function member_quick_form(int $id,bool $detail=false): string {
         $u=get_userdata($id);if(!$u || !current_user_can('edit_user',$id))return '';
         $bio=(string)get_user_meta($id,ARC_Data::META_BIO,true);
         $alias=(string)get_user_meta($id,'_arc_profile_alias',true);
@@ -97,9 +78,14 @@ final class ARC_Management {
         echo '<label>Sporty / zájmy<input type="text" name="interests" maxlength="250" value="'.esc_attr($interests).'"></label>';
         echo '<label>Viditelnost profilu<select name="visibility">';
         foreach(['private'=>'Soukromý','network'=>'Přátelé','public'=>'Veřejný'] as $v=>$name)echo '<option value="'.esc_attr($v).'" '.selected($v,$visibility,false).'>'.esc_html($name).'</option>';
-        echo '</select></label><input type="hidden" name="avatar_id" value="'.absint(get_user_meta($id,'_arc_avatar_attachment_id',true)).'">';
+        echo '</select></label>';
+        if($detail){
+            echo '<input type="hidden" name="full_profile" value="1"><label>E-mail <input type="email" name="email" value="'.esc_attr($u->user_email).'" required></label><label>ID fotografie <input type="number" min="0" name="avatar_id" value="'.absint(get_user_meta($id,'_arc_avatar_attachment_id',true)).'"></label>';
+            echo '<label><input type="checkbox" name="approved" value="1" '.checked((string)get_user_meta($id,ARC_Access::APPROVED,true),'1',false).'> Schválené členství (uzavřená komunita)</label><label><input type="checkbox" name="publisher_suspended" value="1" '.checked((string)get_user_meta($id,'_arc_publisher_suspended',true),'1',false).'> Pozastavit publikování článků</label>';
+        }else echo '<input type="hidden" name="avatar_id" value="'.absint(get_user_meta($id,'_arc_avatar_attachment_id',true)).'">';
         echo '<label><input type="checkbox" name="suspended" value="1" '.checked((string)get_user_meta($id,'_arc_community_suspended',true),'1',false).'> Pozastavit komunitu</label>';
         echo '<button type="submit" class="button button-primary">Uložit profil</button></form><hr>';
+        if(!$detail){echo '<a href="'.esc_url(ARC_Member_Panel::url($id)).'">Kompletní detail člena</a></div>';return (string)ob_get_clean();}
         echo '<h4>Správa přátel (pouze sociální síť)</h4>';
         $friendIds=ARC_Relations::connected_ids($id);
         if(!$friendIds)echo '<p>Člen zatím nemá přátele.</p>';
@@ -136,7 +122,7 @@ final class ARC_Management {
         } elseif($mode==='remove') {
             $wpdb->query($wpdb->prepare("DELETE FROM $t WHERE kind='connection' AND ((user_id=%d AND target_id=%d) OR (user_id=%d AND target_id=%d))",$id,$fid,$fid,$id));
         } else wp_die('Neplatná akce.',400);
-        wp_safe_redirect(add_query_arg(['page'=>'arc-members','s'=>'','friend_updated'=>1],admin_url('admin.php')).'#arc-admin-member-'.$id);exit;
+        wp_safe_redirect(add_query_arg(['page'=>'arc-members','user_id'=>$id,'friend_updated'=>1],admin_url('admin.php')).'#arc-admin-member-'.$id);exit;
     }
     /** Dangerous operation: only an administrator can permanently delete a non-staff TEST account. */
     private static function can_remove_member(int $uid): bool {
@@ -217,11 +203,11 @@ final class ARC_Management {
         if(!in_array($v,['private','network','public'],true))$v='private';
         $avatar=absint($_POST['avatar_id']??0);
         if($avatar && (!wp_attachment_is_image($avatar) || get_post_status($avatar)==='trash'))wp_die('Fotografie není platný obrázek.',400);
+        $data=['ID'=>$id];if($alias!==''){$data['display_name']=$alias;$data['nickname']=$alias;}
+        if(!empty($_POST['full_profile'])){$email=sanitize_email(wp_unslash($_POST['email']??''));$existing=email_exists($email);if(!is_email($email)||($existing&&(int)$existing!==$id))wp_die('Neplatný nebo již použitý e-mail.','',['response'=>400]);$data['user_email']=$email;}
+        if(count($data)>1 && is_wp_error(wp_update_user($data)))wp_die('Účet se nepodařilo uložit.','',['response'=>500]);
         update_user_meta($id,'_arc_profile_alias',$alias);
-        if($alias!==''){
-            $updated=wp_update_user(['ID'=>$id,'display_name'=>$alias,'nickname'=>$alias]);
-            if(is_wp_error($updated))wp_die('Nepodařilo se aktualizovat zobrazované jméno.',500);
-        }
+        if(!empty($_POST['full_profile'])){update_user_meta($id,ARC_Access::APPROVED,empty($_POST['approved'])?'0':'1');update_user_meta($id,'_arc_publisher_suspended',empty($_POST['publisher_suspended'])?'0':'1');}
         update_user_meta($id,ARC_Data::META_BIO,$bio);
         update_user_meta($id,ARC_Data::META_INTERESTS,$interests);
         update_user_meta($id,'_arc_profile_visibility',$v);

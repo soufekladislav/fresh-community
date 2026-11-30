@@ -59,3 +59,8 @@ Historické dokumenty `README-ADRENALINE-LIVE.md`, `docs/ARCHITEKTURA-0.2.md` a 
 
 ## Vývoj
 PHP 8.0+, WordPress 6.3+. Změny vyvíjejte přes samostatnou větev a PR, po syntaktické kontrole proveďte testy na stagingu s dvěma uživateli (privátní obsah, přátelé, komentáře, registrace, e-mail, PWA; v případě AR také Woo, affiliate, Stripe a YouTube). Žádná změna v GitHubu se sama nenasazuje na produkční WordPress.
+
+
+## 0.2.21 – integrační testovací vydání
+Jednotný panel členů, editace článků, prioritní zeď a náhledy sdílení.
+Instalace: aktualizace stávajícího pluginu, beze změny názvu adresáře. Nejdříve ověřit na stagingu.

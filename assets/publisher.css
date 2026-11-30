@@ -6,3 +6,5 @@
 .arc-publisher-form .arc-publisher-terms{font-size:12px;line-height:1.55;color:#555;margin:15px 0}
 .arc-publisher-form button[type=submit]{background:#343434;border:0;border-radius:25px;padding:12px 24px;color:#a0c527;font-weight:750;cursor:pointer}
 @media(max-width:600px){.arc-publisher-form{padding:14px;border-radius:14px}.arc-publisher-form h2{font-size:21px}}
+
+.arc-publisher-form .arc-article-current-cover{display:block;max-width:220px;height:auto;margin:8px 0}.arc-publisher-form textarea{max-width:100%;box-sizing:border-box}

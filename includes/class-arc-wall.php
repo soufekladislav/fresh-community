@@ -13,7 +13,7 @@ final class ARC_Wall {
         $v=ARC_Profile::visibility($uid);
         return $scope==='private'||($scope==='friend_wall'&&$v==='public')||($scope==='network'&&in_array($v,['network','public'],true))||($scope==='public'&&$v==='public');
     }
-    public static function can_read(WP_Post $p,int $viewer): bool {
+    public static function can_read(WP_Post $p,int $viewer,?array $contacts=null): bool {
         if($p->post_type!==self::TYPE || $p->post_status!=='private') return false;
         $author=(int)$p->post_author;
         if($viewer && ($viewer===$author||user_can($viewer,'manage_options'))) return true;
@@ -22,10 +22,10 @@ final class ARC_Wall {
         if(!self::audience_allowed($author,$scope))return false;
         if(get_post_meta($p->ID,'_arc_shared_id',true) && !self::shared_source_valid($p))return false;
         if($scope==='public') return true;
-        if($scope==='network' && $viewer>0) return ARC_Relations::connected($author,$viewer);
+        if($scope==='network' && $viewer>0) return $contacts===null?ARC_Relations::connected($author,$viewer):isset($contacts[$author]);
         if($scope==='friend_wall' && $viewer>0){
             $target=absint(get_post_meta($p->ID,'_arc_wall_target_id',true));
-            return $target>0 && ($viewer===$target || ARC_Relations::connected($target,$viewer)) && self::shared_source_valid($p);
+            return $target>0 && ($viewer===$target || ($contacts===null?ARC_Relations::connected($target,$viewer):isset($contacts[$target]))) && self::shared_source_valid($p);
         }
         return false;
     }
@@ -36,7 +36,7 @@ final class ARC_Wall {
         if(!$type || !$id)return false;
         $orig=get_post($id);if(!$orig)return false;
         if($type==='kit')return $orig->post_type===ARC_Data::TYPE && ARC_Data::can_view($orig,0);
-        if($type==='article')return $orig->post_type==='post' && $orig->post_status==='publish' && $orig->post_password==='';
+        if(in_array($type,['article','product','page'],true))return ARC_Link_Preview::valid($orig,$type);
         if($type==='community')return $orig->post_type===self::TYPE && $orig->post_status==='private'
           && get_post_meta($id,'_arc_audience',true)==='public'
           && self::audience_allowed((int)$orig->post_author,'public')
@@ -47,7 +47,7 @@ final class ARC_Wall {
     public static function article_payload(WP_Post $p,int $viewer): array {
         $verified=absint(get_post_meta($p->ID,'_arc_verified_author_user_id',true));
         $profile=$verified?ARC_Profile::public_card($verified,$viewer):null;
-        $isAuthor=$viewer>0 && $viewer===(int)$p->post_author && user_can($viewer,'edit_post',$p->ID);
+        $isAuthor=$viewer>0 && ARC_Publisher::allowed($viewer) && ARC_Article_Editor::editable((int)$p->ID,$viewer);
         return ['type'=>'article','id'=>(int)$p->ID,'title'=>get_the_title($p),
           'excerpt'=>wp_trim_words(wp_strip_all_tags(get_the_excerpt($p)),28),
           'url'=>get_permalink($p),'image'=>get_the_post_thumbnail_url($p->ID,'large')?:'',
@@ -57,7 +57,7 @@ final class ARC_Wall {
           'reactions'=>self::reaction_count((int)$p->ID),
           'reacted'=>$viewer>0?self::reacted((int)$p->ID,$viewer):false,
           'saved'=>$viewer>0?self::saved($viewer,'article',(int)$p->ID):false,
-          'can_edit'=>$isAuthor,'edit_url'=>$isAuthor?get_edit_post_link($p->ID,'raw'):'',
+          'can_edit'=>$isAuthor,'edit_url'=>$isAuthor?ARC_Article_Editor::url((int)$p->ID):'',
           'comments_enabled'=>comments_open($p->ID),
           'comment_count'=>(int)get_comments_number($p->ID)];
     }
@@ -96,7 +96,7 @@ final class ARC_Wall {
         $payload=self::payload($p,$viewer);
         $type=(string)get_post_meta($p->ID,'_arc_shared_type',true);
         $id=absint(get_post_meta($p->ID,'_arc_shared_id',true));
-        if(!$type || !$id)return $payload;
+        if(!$type || !$id){$payload['shared']=ARC_Link_Preview::from_body($p->post_content,(int)$p->post_author);return $payload;}
         if(!self::shared_source_valid($p))return $payload;
         $source=get_post($id);
         if($type==='kit'){
@@ -110,7 +110,8 @@ final class ARC_Wall {
             }
             $payload['shared']=['type'=>'kit','id'=>$kit['id'],'title'=>$kit['title'],'author_alias'=>$kit['author_name'],
                 'url'=>add_query_arg('ar_kit',$kit['id'],home_url('/ulozene/')),'images'=>$images,'count'=>count($kit['items'])];
-        } else $payload['shared']=$type==='article'?self::article_payload($source,$viewer):self::payload($source,$viewer);
+        } elseif(in_array($type,['article','product','page'],true)) $payload['shared']=ARC_Link_Preview::for_post($source,(int)$p->post_author);
+        else $payload['shared']=self::payload($source,$viewer);
         $target=absint(get_post_meta($p->ID,'_arc_wall_target_id',true));
         if($target && ARC_Profile::can_view($target,$viewer))$payload['shared_to']=ARC_Profile::display_alias($target);
         return $payload;
@@ -168,51 +169,8 @@ final class ARC_Wall {
         $host=strtolower((string)wp_parse_url($url,PHP_URL_HOST));
         return in_array($host,['youtube.com','www.youtube.com','youtu.be','www.youtube-nocookie.com','m.youtube.com'],true);
     }
-    public static function feed(int $viewer,int $page=1,string $filter='all'): array {
-        global $wpdb;$page=max(1,min(70,$page));
-         $filter=in_array($filter,['all','following','articles','saved'],true)?$filter:'all';
-        $savedKeys=$filter==='saved'&&$viewer?get_user_meta($viewer,'_arc_saved_wall_items',true):[];
-        $savedKeys=is_array($savedKeys)?array_flip(array_filter($savedKeys,'is_string')):[];
-        $per=15;$descriptors=[];$limit=1100;
-        // Guests see the public magazine; direct links to intentionally public member posts still work.
-        if($viewer>0 && $filter!=='articles') {
-            $rows=$wpdb->get_results($wpdb->prepare("SELECT ID,post_author,post_date_gmt FROM {$wpdb->posts} WHERE post_type=%s AND post_status='private' ORDER BY post_date_gmt DESC,ID DESC LIMIT %d",self::TYPE,$limit));
-            $contacts=$viewer?array_flip(ARC_Relations::connected_ids($viewer)):[];
-            $following=$viewer?array_flip(array_merge(ARC_Relations::following_ids($viewer),array_keys($contacts),[$viewer])):[];
-            foreach($rows as $entry) {
-                $author=(int)$entry->post_author;
-                if(get_user_meta($author,'_arc_community_suspended',true) && $viewer!==$author && !user_can($viewer,'manage_options'))continue;
-                $target=absint(get_post_meta((int)$entry->ID,'_arc_wall_target_id',true));
-                if($filter==='following' && !isset($following[$author]) && !($target && isset($following[$target])))continue;
-                if($viewer===$author || ($viewer && user_can($viewer,'manage_options'))) $allowed=true;
-                else {
-                    $visibility=(string)get_post_meta((int)$entry->ID,'_arc_audience',true);
-                    $allowed=$visibility==='public'||($visibility==='network'&&isset($contacts[$author])) || ($visibility==='friend_wall' && $viewer && $target && ($viewer===$target || isset($contacts[$target])));
-                }
-                if(!self::audience_allowed($author,(string)get_post_meta((int)$entry->ID,'_arc_audience',true)) && $viewer!==$author && !($viewer && user_can($viewer,'manage_options')))continue;
-                if(!$allowed || ($filter==='saved' && !isset($savedKeys['community:'.(int)$entry->ID])))continue;
-                $descriptors[]=['type'=>'community','id'=>(int)$entry->ID,'date'=>(string)$entry->post_date_gmt];
-            }
-        }
-        if($filter!=='following') {
-            $articles=$wpdb->get_results("SELECT ID,post_date_gmt FROM {$wpdb->posts} WHERE post_type='post' AND post_status='publish' AND post_password='' ORDER BY post_date_gmt DESC,ID DESC LIMIT 900");
-            foreach($articles as $entry) {
-                if($filter==='saved' && !isset($savedKeys['article:'.(int)$entry->ID]))continue;
-                $descriptors[]=['type'=>'article','id'=>(int)$entry->ID,'date'=>(string)$entry->post_date_gmt];
-            }
-        }
-        usort($descriptors,static fn($a,$b)=>strcmp($b['date'],$a['date'])?:($b['id']<=>$a['id']));
-        $offset=($page-1)*$per;$portion=array_slice($descriptors,$offset,$per);$items=[];
-        foreach($portion as $d) {
-            $p=get_post($d['id']);if(!$p)continue;
-            if($d['type']==='community') {
-                if(self::can_read($p,$viewer))$items[]=self::post_payload($p,$viewer);
-            } else {
-                $items[]=self::article_payload($p,$viewer);
-            }
-        }
-        return ['items'=>$items,'page'=>$page,'has_more'=>count($descriptors)>($offset+$per),
-          'note'=>'Články jsou původní publikace magazínu. Nejde o import ani automatické přiřazení osob.'];
+    public static function feed(int $viewer,int $page=1,string $filter='all',string $snapshot=''): array {
+        return ARC_Feed::feed($viewer,$page,$filter,$snapshot);
     }
     public static function update(int $uid,WP_Post $p,WP_REST_Request $r): array|WP_Error {
         $body=mb_substr(trim(sanitize_textarea_field((string)$r->get_param('body'))),0,3000);
@@ -235,7 +193,8 @@ final class ARC_Wall {
         if($r->has_param('comments_enabled'))update_post_meta($p->ID,'_arc_comments_enabled',rest_sanitize_boolean($r->get_param('comments_enabled'))?'1':'0');
         return self::post_payload(get_post($p->ID),$uid);
     }
-    public static function share(int $uid,string $type,int $id,int $target,string $message): array|WP_Error {
+    public static function share(int $uid,string $type,int $id,int $target,string $message,string $scope='public'): array|WP_Error {
+        if(!ARC_Access::member($uid) || !self::audience_allowed($uid,$target?'friend_wall':$scope) || (!$target && !in_array($scope,['public','network','private'],true)))return new WP_Error('arc_share','Nepovolené sdílení.',['status'=>403]);
         $original=get_post($id);
         if(!$original)return new WP_Error('arc_share','Původní obsah nebyl nalezen.',['status'=>404]);
         if($type==='community'){
@@ -244,8 +203,8 @@ final class ARC_Wall {
               || !self::audience_allowed((int)$original->post_author,'public')
               || get_post_meta($id,'_arc_shared_id',true) || !self::can_read($original,$uid))
               return new WP_Error('arc_share','Sdílet lze pouze původní veřejný příspěvek.',['status'=>403]);
-        }elseif($type==='article'){
-            if($original->post_type!=='post'||$original->post_status!=='publish'||$original->post_password!=='')
+        }elseif(in_array($type,['article','product','page'],true)){
+            if(!ARC_Link_Preview::valid($original,$type))
               return new WP_Error('arc_share','Článek není veřejně dostupný.',['status'=>403]);
         }elseif($type==='kit'){
             if($original->post_type!==ARC_Data::TYPE || !ARC_Data::can_view($original,0) || (int)$original->post_author!==$uid)
@@ -260,12 +219,12 @@ final class ARC_Wall {
           'post_content'=>mb_substr(sanitize_textarea_field($message),0,800),
           'post_status'=>'private','post_author'=>$uid],true);
         if(is_wp_error($idNew))return $idNew;
-        update_post_meta($idNew,'_arc_audience',$target?'friend_wall':'public');
+        update_post_meta($idNew,'_arc_audience',$target?'friend_wall':$scope);
         update_post_meta($idNew,'_arc_shared_type',$type);
         update_post_meta($idNew,'_arc_shared_id',$id);
         update_post_meta($idNew,'_arc_comments_enabled','1');
         if($target){update_post_meta($idNew,'_arc_wall_target_id',$target);ARC_Notifications::friend_share($uid,$target,(int)$idNew);}
-        else ARC_Notifications::social_post($uid,(int)$idNew,'public');
+        else ARC_Notifications::social_post($uid,(int)$idNew,$scope);
         set_transient($key,$limit+1,HOUR_IN_SECONDS);
         return self::post_payload(get_post($idNew),$uid);
     }

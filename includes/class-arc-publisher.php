@@ -3,16 +3,20 @@ defined('ABSPATH') || exit;
 
 /**
  * Community publisher permission. A public community profile grants a secondary
- * WP role for media uploads, not global publish_posts/editor privileges.
+ * WP role for identification only, not global publish_posts/editor or media privileges.
  */
 final class ARC_Publisher {
     public static function boot(): void {
         if (!get_role('arc_publisher')) {
             add_role('arc_publisher', 'Community Publisher', [
                 'read' => true,
-                'upload_files' => true,
+                // No media library capability: uploads are handled by the dedicated form.
             ]);
         }
+        $role = get_role('arc_publisher');
+        if ($role && $role->has_cap('upload_files')) $role->remove_cap('upload_files');
+        add_action('added_user_meta', [self::class, 'on_meta_change'], 20, 4);
+        add_action('deleted_user_meta', [self::class, 'on_meta_change'], 20, 4);
         add_action('updated_user_meta', [self::class, 'on_meta_change'], 20, 4);
         add_action('wp_login', static function($login, $user): void {
             if ($user instanceof WP_User) self::sync_role((int) $user->ID);
@@ -24,11 +28,12 @@ final class ARC_Publisher {
             && ARC_Config::enabled('publisher_enabled')
             && ARC_Access::member($uid)
             && ARC_Profile::visibility($uid) === 'public'
-            && !get_user_meta($uid, '_arc_community_suspended', true);
+            && !get_user_meta($uid, '_arc_community_suspended', true)
+            && !get_user_meta($uid, '_arc_publisher_suspended', true);
     }
 
     public static function on_meta_change($meta_id, $uid, $key, $value): void {
-        if ($key === '_arc_profile_visibility' || $key === ARC_Access::APPROVED) {
+        if ($key === '_arc_profile_visibility' || $key === ARC_Access::APPROVED || in_array($key, ['_arc_community_suspended','_arc_publisher_suspended'], true)) {
             self::sync_role((int) $uid);
         }
     }

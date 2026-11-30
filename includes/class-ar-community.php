@@ -23,6 +23,9 @@ final class AR_Community {
         ARC_Notifications::boot();
         ARC_PWA::boot();
         ARC_Management::boot();
+        ARC_Member_Panel::boot();
+        ARC_Affiliate_Share::boot();
+        ARC_Article_Editor::boot();
         ARC_User_Cleanup::boot();
         add_action('init', [ARC_Data::class, 'register_post_type'], 12);
         add_action('init', [ARC_Wall::class, 'register'], 12);
@@ -271,6 +274,6 @@ final class AR_Community {
         if(!ARC_Config::enabled('woo_dashboard') || (function_exists('is_checkout') && is_checkout()))return (string)$url;
         return function_exists('wc_get_page_permalink') ? (string)wc_get_page_permalink('myaccount') : ARC_Config::app_url();
     }
-    public static function woo_render(): void { echo do_shortcode('[ar_community_account]'); }
+    public static function woo_render(): void { echo isset($_GET['arc_articles']) ? ARC_Article_Editor::form() : do_shortcode('[ar_community_account]'); }
     public static function guard_collection_content($content) { return $content; }
 }

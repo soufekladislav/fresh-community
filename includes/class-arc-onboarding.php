@@ -63,6 +63,8 @@ final class ARC_Onboarding {
           ['Přátelé','Najdi podobně naladěné lidi a pozvi své známé.',$friends,'👥'],
           ['Komunitní zeď','Příběhy, fotografie a komentáře.',ARC_Config::app_url(),'💬'],
         ];
+        if(ARC_Publisher::allowed($uid))$cards[]=['Moje články','Publikování a úpravy vlastních článků.',ARC_Article_Editor::url(),'✎'];
+        if(class_exists('Fresh_Event_Helpers') && Fresh_Event_Helpers::may_submit($uid) && function_exists('wc_get_account_endpoint_url'))$cards[]=['Moje eventy','Koncepty, události a účastníci.',wc_get_account_endpoint_url('moje-eventy'),'📅'];
         if(ARC_Config::enabled('show_affiliate') && function_exists('wc_get_account_endpoint_url'))$cards[]=['Referenční program','Doporučení a odměny podle pravidel programu.',$affiliate,'🤝'];
         if(function_exists('wc_get_account_endpoint_url'))$cards[]=['Moje objednávky','Stav objednávek a historie nákupů.',$orders,'🛍'];
         if(ARC_Config::enabled('show_premium'))$cards[]=['Premium','Další možnosti pro členy.',home_url('/premium/'),'★'];

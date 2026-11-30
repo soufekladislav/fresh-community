@@ -347,3 +347,7 @@
   .arc-live .arc-repost-article-copy{width:100%;gap:5px}
   .arc-live .arc-repost-article-copy p{-webkit-line-clamp:3;font-size:12px;line-height:1.45}
 }
+
+.arc-live .arc-repost-source.arc-repost-article{grid-template-columns:minmax(0,42%) minmax(0,1fr)}
+.arc-live .arc-repost-source.arc-repost-article.arc-repost-no-image{grid-template-columns:minmax(0,1fr)}
+.arc-live .arc-repost-product .arc-repost-cover img{object-fit:contain!important;background:#fff}
