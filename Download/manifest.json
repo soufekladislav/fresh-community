@@ -1,7 +1,7 @@
 {
   "slug": "fresh-community",
-  "version": "0.2.23",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.23.zip",
-  "sha256": "1056cbd9b2c193cbd0d61fc13b3fdc1a0facb9ddf1c3f51a3fa5763e45225d1d",
-  "changelog": "Veřejné vizitky členů a průběžné načítání 0.2.23"
+  "version": "0.2.24",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.24.zip",
+  "sha256": "de2b48c7006dfdbad28ade93139cb8a8d3ae5c657bbdaf621ead8b5e7cfae6cd",
+  "changelog": "Oprava mobilního rozložení Přátel a spodní navigace 0.2.24"
 }
