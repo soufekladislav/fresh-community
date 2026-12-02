@@ -1,0 +1,29 @@
+<!doctype html><html lang="cs"><meta charset="utf-8"><title>Friends responsive regression</title>
+<body><p id="result" data-result="pending">Pending</p>
+<script>
+(async()=>{
+ const result=document.getElementById('result');
+ const check=(ok,message)=>{if(!ok)throw Error(message);};
+ const markup='<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../assets/navigation.css"><link rel="stylesheet" href="../assets/social-pages.css"><style>body{margin:0}.e-con{display:flex;flex-direction:column;min-width:min-content;transform:translateZ(0)}.elementor-widget-shortcode{min-width:min-content}</style><body><div class="e-con"><div class="elementor-widget-shortcode"><div class="elementor-widget-container"><div class="arc-social-shell arc-social-friends"><header class="arc-social-heading"><h2>Přátelé</h2><button class="arc-social-btn">Pozvat přátele</button></header><nav class="arc-social-tabs"><button>Moji přátelé</button><button>Pozvat přátele</button><button>Nové žádosti 123</button></nav><section data-arc-panel="list"><div class="arc-social-people-grid"><article class="arc-social-person"><span class="arc-social-avatar arc-social-avatar-empty">AR</span><div class="arc-social-person-info"><strong>'+('Dlouhéjméno'.repeat(12))+'</strong></div><div class="arc-social-person-partner"><span class="arc-social-partner">Již registrovaný jinde</span></div><div class="arc-social-person-actions"><button class="arc-social-btn">Přijmout</button><button class="arc-social-btn">Odmítnout</button></div></article></div></section><section data-arc-panel="invite" hidden><div class="arc-community-suggestions"><button class="arc-suggestion-option"><span class="arc-social-avatar">AR</span><span>'+('Dlouhéjméno'.repeat(12))+'</span><small>Jste přátelé</small></button></div><form class="arc-social-invite-form"><label>Poslat pozvánku e-mailem<input type="email" placeholder="e-mail@priklad.cz"></label><button class="arc-social-btn">Odeslat pozvánku</button></form></section></div></div></div><nav class="arc-floating-nav">'+['Zeď','Přátelé','Oznámení','Profil','Premium'].map(n=>'<a><span class="arc-nav-label">'+n+'</span></a>').join('')+'</nav><div style="height:1500px"></div></div><script src="../assets/friends-layout.js"><\/script></body></html>';
+ try{
+ for(const width of [320,375,390,430,768]){
+  const frame=document.createElement('iframe');frame.style.cssText='display:block;border:0;width:'+width+'px;height:640px';
+  const loaded=new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
+  frame.srcdoc=markup;document.body.append(frame);await loaded;
+  const win=frame.contentWindow,doc=frame.contentDocument,nav=doc.querySelector('.arc-floating-nav'),shell=doc.querySelector('.arc-social-friends');
+  check(nav.parentElement===doc.body,'nav escaped transformed wrapper '+width);
+  const contained=label=>check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth+1,'document overflow '+label+' '+width);
+  contained('friends');
+  const card=doc.querySelector('.arc-social-person').getBoundingClientRect(),partner=doc.querySelector('.arc-social-person-partner').getBoundingClientRect();
+  check(partner.right<=card.right+1,'partner contained '+width);
+  check(shell.getBoundingClientRect().right<=doc.documentElement.clientWidth+1,'shell contained '+width);
+  const checkBottom=()=>check(Math.abs(nav.getBoundingClientRect().bottom-(win.innerHeight-6))<=2,'nav fixed bottom '+width);
+  checkBottom();win.scrollTo(0,400);checkBottom();
+  doc.querySelector('[data-arc-panel="list"]').hidden=true;doc.querySelector('[data-arc-panel="invite"]').hidden=false;
+  contained('invite');
+  frame.remove();
+ }
+ result.dataset.result='pass';result.textContent='PASS: friends and invitations at 320, 375, 390, 430 and 768 px; fixed navigation before and after scroll';
+ }catch(error){result.dataset.result='fail';result.textContent=error.message;}
+})();
+</script></body></html>

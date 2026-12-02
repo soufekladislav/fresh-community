@@ -23,6 +23,12 @@ jobs:
           find assets -name '*.js' -print0 | xargs -0 -n 1 node --check
       - name: Directory regression tests
         run: php tests/arc-people-directory-test.php
+      - name: Mobile friends browser regression
+        run: |
+          CHROME="$(command -v google-chrome || command -v chromium)"
+          "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=8000 --dump-dom "file://$PWD/tests/friends-layout.html" > /tmp/friends-layout-result.html
+          grep -o '<p id="result"[^>]*>[^<]*</p>' /tmp/friends-layout-result.html
+          grep -q '<p id="result" data-result="pass">' /tmp/friends-layout-result.html
       - name: Build and verify
         run: |
           python3 - <<'PY'
