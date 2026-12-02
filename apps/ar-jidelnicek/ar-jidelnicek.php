@@ -110,7 +110,14 @@ final class AR_Bud_Fit {
     public static function save(): void {
         $uid=get_current_user_id();if(!self::allowed($uid))wp_die('Buď FIT vyžaduje Premium.',403);
         check_admin_referer('arj_bf_save');$intent=sanitize_key($_POST['intent']??'settings');
-        if($intent==='reset'){self::delete_user($uid);wp_safe_redirect(self::url());exit;}
+        if($intent==='reset'){
+            if(self::row($uid)){
+                $lock=self::lock($uid);
+                if(!$lock){wp_safe_redirect(add_query_arg('bf','busy',self::url()));exit;}
+                self::delete_user($uid);self::unlock($uid,$lock);
+            }
+            wp_safe_redirect(self::url());exit;
+        }
         if(self::key()==='')wp_die('Buď FIT zatím není nakonfigurováno.',503);
         global $wpdb;$wpdb->query($wpdb->prepare('INSERT IGNORE INTO '.self::table().' (user_id,settings_json,plan_json,job_json,next_run) VALUES (%d,%s,%s,%s,%d)',$uid,'{}','{}','{}',time()));
         $lock=self::lock($uid);
@@ -229,7 +236,7 @@ final class AR_Bud_Fit {
         $count=$row->usage_date===$today?(int)$row->usage_count:0;
         if($count>=4){self::update($uid,['status'=>'limit','next_run'=>self::today()->modify('+1 day')->getTimestamp()+60]);return;}
         // Record the attempt before sending. If PHP/network dies, do not resubmit blindly.
-        self::update($uid,['usage_date'=>$today,'usage_count'=>$count+1,'status'=>'uncertain','next_run'=>$now+3600]);
+        if(!self::update($uid,['usage_date'=>$today,'usage_count'=>$count+1,'status'=>'uncertain','next_run'=>$now+3600]))return;
         $r=self::request('POST','/v1/engine/jobs',self::payload($prefs,$missing,$plan));
         $id=$r['data']['job_id']??'';
         if($r['ok']&&is_string($id)&&preg_match('/^[a-zA-Z0-9_-]{1,120}$/',$id)){
@@ -290,7 +297,7 @@ final class AR_Bud_Fit {
                 if($status!=='limit')$out.='<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arj_bf_save"><input type="hidden" name="intent" value="retry">'.wp_nonce_field('arj_bf_save','_wpnonce',true,false).'<button type="submit">Zkusit znovu</button></form>';
             }
             foreach($dates as $i=>$date){
-                $type=self::activity($prefs,$date);$d=$plan[$date]??null;$label=wp_date('l j. n.',strtotime($date.' 12:00',time()),wp_timezone());
+                $type=self::activity($prefs,$date);$d=$plan[$date]??null;$label=wp_date('l j. n.',(new DateTimeImmutable($date.' 12:00',wp_timezone()))->getTimestamp(),wp_timezone());
                 $out.='<details class="bf-day" '.($i===0?'open':'').'><summary><div><strong>'.esc_html($i===0?'Dnes · '.$label:$label).'</strong><small>'.esc_html(self::TYPES[$type]).'</small></div><b>'.($d?esc_html(number_format_i18n((int)$d['total_kcal'])).' kcal':'Připravujeme').'</b></summary><div class="bf-day-content">';
                 if($d){foreach($d['meals'] as $m)$out.='<article class="bf-meal"><small>'.esc_html($m['slot']).' · '.(int)$m['kcal'].' kcal</small><h3>'.esc_html($m['title']).'</h3><p><strong>Porce:</strong> '.esc_html($m['portion']).'</p><p>'.esc_html($m['preparation']).'</p></article>';
                     $out.='<p class="bf-summary">'.esc_html($d['summary']).'</p>';}
