@@ -86,3 +86,5 @@ Instalace: aktualizace stávajícího pluginu, beze změny názvu adresáře. Ne
 - API pro aplikace: `ARC_Premium::has_membership($uid)`; `ARC_Notifications::system($uid,'bud_fit',wp_date('Y-m-d'))` (pouze in-app, idempotentní dokud záznam existuje). Další typy přes `arc_system_notification_types`. Aplikace sama plánuje doručení a udržuje vlastní příznak posledního dne odeslání.
 - Buď FIT a Adrenaline Hory zůstávají označeny jako připravované do instalace skutečných modulů. Nemění se síť, menu, zeď ani účty.
 - Před živým prodejem otestuj Stripe v test režimu: nákup, webhook, automatická obnova, neúspěšná obnova, zrušení a konec zaplaceného období. Vyžaduje kompatibilní WooCommerce Subscriptions; samotná brána Stripe nestačí.
+
+Nové objednávky Premium jsou ve výchozím stavu vypnuté. Správce je zapne v Fresh Community → Premium pro testovací/živý režim až po ověření plateb a dostupnosti služeb. Při aktivním legacy ALF je nutné potvrdit, že nedojde k dvojímu vytvoření předplatného. Stávající členství zůstávají čitelná a žádný jejich billing se nemění.
