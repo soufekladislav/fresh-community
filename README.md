@@ -74,3 +74,8 @@ Instalace: aktualizace stávajícího pluginu, beze změny názvu adresáře. Ne
 ## 0.2.23 – veřejný katalog lidí
 - `[ar_community_people]`: serverové vizitky, foto, profese, zkušenosti, bio, zájmy, odkaz na profil; 12 vizitek na dávku, automatické načítání a záložní odkaz.
 - Pouze veřejné, neblokované profily s přístupem do komunity; žádné nové databázové klíče ani změny affiliate či eventů. Prázdné profesní údaje nejsou důvodem ke skrytí veřejného profilu.
+
+## 0.2.24 – Přátelé na mobilu
+- Oprava skutečné šířky karet, partnerských štítků, vyhledávání a pozvánek v `[ar_community_friends]`.
+- Záložky mají vlastní vodorovný posuv, nikoli celý dokument; stávající spodní navigace se na mobilu ukotví mimo Elementor kontejnery.
+- Žádné změny dat, přátelství, provizí, jiných shortcode ani globálních stylů stránek.

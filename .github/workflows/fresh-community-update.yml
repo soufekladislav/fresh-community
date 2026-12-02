@@ -42,7 +42,7 @@ jobs:
               for n in z.namelist(): assert z.read(n)==(root/n.split('/',1)[1]).read_bytes()
           for old in d.glob('fresh-community-*.zip'):
               if old!=p: old.unlink()
-          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Veřejné vizitky členů a průběžné načítání '+v),ensure_ascii=False,indent=2)+'\n')
+          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Oprava mobilního rozložení Přátel a spodní navigace '+v),ensure_ascii=False,indent=2)+'\n')
           PY
       - name: Publish verified package
         run: |

@@ -131,6 +131,7 @@ final class ARC_Shortcodes {
     /** Responsive community friends. Account dashboard keeps its legacy compact tools. */
     public static function friends_page(): string {
         self::assets();wp_enqueue_style('arc-social-pages');wp_enqueue_script('arc-social-pages');
+        wp_enqueue_script('arc-friends-layout',ARC_URL.'assets/friends-layout.js',[],ARC_VERSION,true);
         if(ARC_Access::invite_only() && !ARC_Access::member())return ARC_Access::denied();
         if(!is_user_logged_in())return '<div class="arc-social-shell"><p>Pro přístup k přátelům se přihlas.</p><a href="'.esc_url(wp_login_url(get_permalink())).'">Přihlásit se</a></div>';
         $linkBanner='';

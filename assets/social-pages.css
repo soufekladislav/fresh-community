@@ -88,3 +88,45 @@
  .arc-social-shell .arc-sent-meta{grid-column:2;grid-row:1;min-width:0;width:100%}
  .arc-social-shell .arc-sent-row>.arc-social-pending{grid-column:2;grid-row:2;justify-self:start;margin:4px 0 0;white-space:normal}
 }
+
+
+/* 0.2.24: contain only the friends shortcode, including nested Elementor widgets.
+   Do not hide horizontal overflow globally: fix the actual intrinsic widths. */
+@media(max-width:850px){
+ .elementor-widget-shortcode:has(.arc-social-friends),
+ .elementor-widget-container:has(.arc-social-friends),
+ .elementor-shortcode:has(.arc-social-friends),
+ .elementor-widget-wrap:has(.arc-social-friends),
+ .elementor-column:has(.arc-social-friends),
+ .elementor-column-wrap:has(.arc-social-friends),
+ .e-con:has(.arc-social-friends),
+ .e-con-inner:has(.arc-social-friends){min-width:0!important;max-width:100%!important;box-sizing:border-box}
+ .arc-social-shell.arc-social-friends{width:100%;max-width:100%;min-width:0;margin:12px auto 16px;padding:14px;box-sizing:border-box;overflow-wrap:anywhere}
+ .arc-social-friends :is(.arc-social-heading,.arc-social-tabs,[data-arc-panel],[data-arc-invite-section],.arc-social-search,.arc-social-invite-form,.arc-social-invite-form label,.arc-social-invite-row,.arc-community-suggestions,.arc-selected-member,.arc-sent-list,.arc-social-sent-rows,.arc-social-people-grid,.arc-social-person){min-width:0;max-width:100%;box-sizing:border-box}
+ .arc-social-friends .arc-social-tabs{width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+ .arc-social-friends .arc-social-tabs button{flex:0 0 auto!important}
+ .arc-social-friends .arc-social-people-grid{grid-template-columns:minmax(0,1fr);width:100%}
+ .arc-social-friends .arc-social-person{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px 12px;align-items:start;min-height:0;width:100%;padding:12px}
+ .arc-social-friends .arc-social-person>.arc-social-avatar{grid-column:1;grid-row:1 / span 3;align-self:start}
+ .arc-social-friends .arc-social-person-info{grid-column:2;min-width:0;max-width:100%}
+ .arc-social-friends .arc-social-person-partner{grid-column:2;width:auto;min-width:0;max-width:100%;margin:0;order:0}
+ .arc-social-friends .arc-social-partner{white-space:normal;overflow-wrap:anywhere;max-width:100%;margin:0}
+ .arc-social-friends .arc-social-person-actions{grid-column:2;min-width:0;max-width:100%;margin:0;justify-content:flex-start;flex-wrap:wrap}
+ .arc-social-friends .arc-social-person-actions:empty{display:none}
+ .arc-social-friends button.arc-social-btn,.arc-social-friends .arc-invite-modes button{min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere}
+ .arc-social-friends .arc-social-invite-form{display:grid;grid-template-columns:minmax(0,1fr)}
+ .arc-social-friends .arc-social-invite-form label{width:100%;min-width:0}
+ .arc-social-friends input{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+ .arc-social-friends .arc-suggestion-option>span:not(.arc-social-avatar),.arc-social-friends .arc-suggestion-option>small{min-width:0;overflow-wrap:anywhere;white-space:normal}
+ .arc-social-friends .arc-sent-list h3{flex-wrap:wrap}
+ .arc-social-friends .arc-sent-row>.arc-social-pending{white-space:normal;overflow-wrap:anywhere}
+ .arc-social-friends .arc-social-heading h2{margin-bottom:0}
+ /* The menu is moved to body by the shortcode-specific script. No transformed
+    Elementor ancestor may establish a different fixed-position containing block. */
+ body.arc-friends-layout>.arc-floating-nav{position:fixed!important;inset:auto 10px max(6px,env(safe-area-inset-bottom,0px)) 10px!important;transform:none!important;translate:none!important;width:auto!important;max-width:530px!important;min-width:0!important;margin:0 auto!important}
+ body.arc-friends-layout:has(>.arc-floating-nav){padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(max-width:420px){
+ .arc-social-shell.arc-social-friends{padding:10px}
+ .arc-social-friends .arc-social-person{grid-template-columns:52px minmax(0,1fr);gap:8px;padding:9px}
+}
