@@ -39,7 +39,7 @@ const mediaVideo=p=>{
  if(!info)return `<p class="arc-post-video-link"><a href="${esc(p.video)}" rel="noopener noreferrer" target="_blank">Otevřít video na YouTube ↗</a></p>`;
  return `<div class="arc-post-video ${info.vertical?'is-vertical':''}" data-arc-video-id="${info.id}" aria-label="YouTube video">
  <div class="arc-video-stage"><button type="button" data-arc-start-video aria-label="Přehrát YouTube video"><img loading="lazy" src="https://i.ytimg.com/vi/${info.id}/hqdefault.jpg" alt="Náhled videa"><span>▶ Přehrát video</span></button></div>
- <button class="arc-video-sound" data-arc-video-sound type="button" aria-label="Zapnout zvuk videa" hidden>Zapnout zvuk</button>
+ <button class="arc-video-sound" data-arc-video-sound type="button" aria-label="Zapnout zvuk videa" hidden>🔇</button>
  </div>`;
 };
 // One video player for the entire feed, never multiple concurrent media streams.
@@ -53,7 +53,7 @@ const videoStop=()=>{
  if(!currentVideo)return;
  const stage=videoThumb(currentVideo);
  if(stage)stage.innerHTML=`<button type="button" data-arc-start-video aria-label="Přehrát YouTube video"><img loading="lazy" src="https://i.ytimg.com/vi/${currentVideo.dataset.arcVideoId}/hqdefault.jpg" alt="Náhled videa"><span>▶ Přehrát video</span></button>`;
- const sound=currentVideo.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=true;sound.textContent='Zapnout zvuk';}
+ const sound=currentVideo.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=true;sound.textContent='🔇';sound.dataset.muted='1';}
  currentVideo=null;
 };
 const videoPlay=(box,withSound=false)=>{
@@ -70,7 +70,7 @@ const videoPlay=(box,withSound=false)=>{
  iframe.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&mute='+(withSound?'0':'1')+'&playsinline=1&controls=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);
  stage.replaceChildren(iframe);
  currentVideo=box;
- const sound=box.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=withSound;sound.textContent='Zapnout zvuk';}
+ const sound=box.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=false;sound.dataset.muted=withSound?'0':'1';sound.textContent=withSound?'🔊':'🔇';sound.setAttribute('aria-label',withSound?'Ztišit video':'Zapnout zvuk videa');}
 };
 const pickVideo=()=>{
  videoRaf=0;
@@ -300,7 +300,7 @@ app.addEventListener('click',async e=>{
  if(sound){const box=sound.closest('[data-arc-video-id]');
   if(box!==currentVideo)return;
   const frame=box.querySelector('iframe');
-  if(frame?.contentWindow){frame.contentWindow.postMessage(JSON.stringify({event:'command',func:'unMute',args:[]}), 'https://www.youtube-nocookie.com');sound.hidden=true;}
+  if(frame?.contentWindow){const muted=sound.dataset.muted==='1';frame.contentWindow.postMessage(JSON.stringify({event:'command',func:muted?'unMute':'mute',args:[]}), 'https://www.youtube-nocookie.com');sound.dataset.muted=muted?'0':'1';sound.textContent=muted?'🔊':'🔇';sound.setAttribute('aria-label',muted?'Ztišit video':'Zapnout zvuk videa');}
   return;}
  const commentLike=e.target.closest('[data-arc-comment-like]');
  if(commentLike){const card=commentLike.closest('[data-arc-card]');if(!card)return;commentLike.disabled=true;
@@ -466,6 +466,6 @@ const restoreFeed=async()=>{
  requestAnimationFrame(()=>{scrollTo(0,y);setTimeout(()=>{if(Math.abs(scrollY-y)<600)scrollTo(0,y);},400);});
  restoringFeed=false;
 };
-restoreFeed();showDeepPost();loadAlerts();loadGear();loadSidebar();loadSavedSidebar();
+restoreFeed().finally(()=>{showDeepPost();loadAlerts();loadSidebar();setTimeout(()=>{loadSavedSidebar();loadGear();},350);});
 if(alerts)setInterval(()=>{if(!document.hidden)loadAlerts();},60000);
 })();

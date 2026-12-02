@@ -351,3 +351,9 @@
 .arc-live .arc-repost-source.arc-repost-article{grid-template-columns:minmax(0,42%) minmax(0,1fr)}
 .arc-live .arc-repost-source.arc-repost-article.arc-repost-no-image{grid-template-columns:minmax(0,1fr)}
 .arc-live .arc-repost-product .arc-repost-cover img{object-fit:contain!important;background:#fff}
+
+/* 0.2.22: compact persistent sound toggle, never a full-video overlay. */
+.arc-live .arc-post-video button.arc-video-sound{position:absolute!important;inset:auto 10px 38px auto!important;width:36px!important;height:36px!important;min-height:0!important;min-width:0!important;padding:0!important;display:grid;place-items:center;background:#202020cc!important;color:#fff!important;font-size:17px!important;border-radius:50%!important;z-index:3;box-shadow:none!important}
+.arc-live .arc-post-video button.arc-video-sound[hidden]{display:none!important}
+.arc-live .arc-repost-article .arc-repost-cover img{height:240px!important}
+@media(max-width:680px){.arc-live .arc-repost-article .arc-repost-cover img{height:auto!important;aspect-ratio:16/10}}

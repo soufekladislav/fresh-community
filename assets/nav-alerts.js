@@ -43,7 +43,7 @@
   finally{running=false;}
  }
  const start=()=>{
-  createWrapper();refresh();
+  createWrapper();setTimeout(refresh,2000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   window.addEventListener('focus',refresh);
   window.setInterval(refresh,interval);

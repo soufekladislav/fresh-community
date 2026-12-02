@@ -92,3 +92,5 @@ body.admin-bar.arc-topbar-enabled .ar-glass-header{top:calc(50px + var(--arc-bar
 body.arc-bottom-nav-visible{padding-bottom:calc(102px + env(safe-area-inset-bottom))!important}
 body.arc-bottom-nav-visible .arc-mobile-community-return{display:none!important}
 @media(max-width:767px){body.arc-bottom-nav-visible{padding-bottom:calc(94px + env(safe-area-inset-bottom))!important}}
+
+.arc-userbar .arc-userbar-share{flex:none;display:flex;align-items:center}.arc-userbar .arc-userbar-share .fa-share-trigger{background:transparent!important;color:#fff!important;border:0!important;padding:3px 6px!important;min-height:24px!important;min-width:24px!important}.arc-userbar .arc-userbar-share .fa-share-trigger svg{width:18px;height:18px}.arc-userbar .arc-userbar-share .fa-share-panel a{color:inherit!important}

@@ -1,13 +1,14 @@
-name: Verify release package
+name: Build and verify release package
 on:
   push:
     branches: [main]
-  pull_request:
+    paths-ignore:
+      - 'Download/**'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,30 +16,38 @@ jobs:
         with:
           php-version: '8.3'
           tools: none
-      - name: PHP and JavaScript checks
+      - name: Syntax checks
         run: |
           find includes -name '*.php' -print0 | xargs -0 -n 1 php -l
           php -l ar-community.php
           find assets -name '*.js' -print0 | xargs -0 -n 1 node --check
-      - name: Verify exact release ZIP, version, checksum and source files
+      - name: Build and verify
         run: |
           python3 - <<'PY'
-          import hashlib, json, pathlib, re, zipfile
+          import hashlib,json,pathlib,re,zipfile
           root=pathlib.Path('.')
-          m=json.loads((root/'Download/manifest.json').read_text())
-          assert m['slug']=='fresh-community'
-          v=m['version']
-          p=root/'Download'/('fresh-community-'+v+'.zip')
-          assert m['package'].endswith('/'+p.name)
-          assert hashlib.sha256(p.read_bytes()).hexdigest()==m['sha256']
+          v=re.search(r'^\s*\*\s*Version:\s*(\d+\.\d+\.\d+)\s*$',(root/'ar-community.php').read_text(),re.M)[1]
+          assert "define('ARC_VERSION', '"+v+"')" in (root/'ar-community.php').read_text()
+          d=root/'Download';d.mkdir(exist_ok=True)
+          p=d/('fresh-community-'+v+'.zip')
+          with zipfile.ZipFile(p,'w',zipfile.ZIP_DEFLATED) as z:
+              for item in ['ar-community.php','README.md','includes','assets','templates']:
+                  q=root/item
+                  for file in ([q] if q.is_file() else sorted(q.rglob('*'))):
+                      if file.is_file(): z.write(file,'ar-community/'+str(file))
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
-              h=z.read('ar-community/ar-community.php').decode()
-              assert re.search(r'^\s*\*\s*Version:\s*'+re.escape(v)+r'\s*$',h,re.M)
-              for n in z.namelist():
-                  if n.endswith('/'): continue
-                  assert n.startswith('ar-community/'),n
-                  relative=n.split('/',1)[1]
-                  assert (root/relative).read_bytes()==z.read(n),relative
-          print('Verified exact ZIP and source files:',v)
+              for n in z.namelist(): assert z.read(n)==(root/n.split('/',1)[1]).read_bytes()
+          for old in d.glob('fresh-community-*.zip'):
+              if old!=p: old.unlink()
+          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Opravy sdílení, načítání a videa '+v),ensure_ascii=False,indent=2)+'\n')
           PY
+      - name: Publish verified package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A Download
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Fresh Community release"
+            git push origin HEAD:main
+          fi

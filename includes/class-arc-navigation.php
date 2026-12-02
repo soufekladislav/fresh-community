@@ -69,7 +69,7 @@ final class ARC_Navigation {
                 'nonce'=>wp_create_nonce('wp_rest'),
                 'user'=>get_current_user_id(),
                 'inbox'=>self::app_link('oznameni'),
-                'interval'=>12000
+                'interval'=>60000
             ]).';','before');
         }
     }
@@ -100,7 +100,12 @@ final class ARC_Navigation {
         if(ARC_Config::enabled('show_affiliate') && function_exists('wc_get_account_endpoint_url'))$links[]=['Referenční program',wc_get_account_endpoint_url('fresh-affiliate')];
         $html='<nav class="arc-userbar" aria-label="Rychlá navigace člena"><div class="arc-userbar-inner"><span class="arc-userbar-mobile-label">Přihlášený účet</span><div class="arc-userbar-links">';
         foreach($links as $l)$html.='<a href="'.esc_url($l[1]).'">'.esc_html($l[0]).'</a>';
-        $html.='</div><div class="arc-userbar-account"><a href="'.esc_url($account).'" class="arc-userbar-identity">'.esc_html($me->display_name).'</a><a class="arc-userbar-logout" href="'.esc_url(wp_logout_url(home_url('/'))).'" aria-label="Odhlásit se">Odhlásit ↗</a></div></div></nav>';
+        $html.='</div><div class="arc-userbar-account">';
+        if(ARC_Config::enabled('show_affiliate') && shortcode_exists('fresh_affiliate_share')){
+            $share=do_shortcode('[fresh_affiliate_share label="Sdílet" variant="icon" show_inactive="no"]');
+            if($share!=='')$html.='<div class="arc-userbar-share">'.$share.'</div>';
+        }
+        $html.='<a href="'.esc_url($account).'" class="arc-userbar-identity">'.esc_html($me->display_name).'</a><a class="arc-userbar-logout" href="'.esc_url(wp_logout_url(home_url('/'))).'" aria-label="Odhlásit se">Odhlásit ↗</a></div></div></nav>';
         return $html;
     }
     public static function automatic_bottom(): void {

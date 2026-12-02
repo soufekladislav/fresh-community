@@ -86,9 +86,10 @@ final class ARC_Feed {
             set_transient('arc_feed_'.hash('sha256',$viewer.'|'.$filter.'|'.$token),$rows,30*MINUTE_IN_SECONDS);
         }
         $offset=($page-1)*self::PAGE;$items=[];
+        $contacts=$viewer?array_fill_keys(array_map('absint',ARC_Relations::connected_ids($viewer)),true):[];
         foreach(array_slice($rows,$offset,self::PAGE) as $d){
             $p=get_post($d['id']);if(!$p instanceof WP_Post)continue;
-            if($d['type']==='community'&&ARC_Wall::can_read($p,$viewer))$items[]=ARC_Wall::post_payload($p,$viewer);
+            if($d['type']==='community'&&ARC_Wall::can_read($p,$viewer,$contacts))$items[]=ARC_Wall::post_payload($p,$viewer);
             if($d['type']==='article'&&$p->post_type==='post'&&$p->post_status==='publish'&&$p->post_password==='')$items[]=ARC_Wall::article_payload($p,$viewer);
         }
         return ['items'=>$items,'page'=>$page,'has_more'=>$page<50&&count($rows)>$offset+self::PAGE,'snapshot'=>$token];
