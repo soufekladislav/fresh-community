@@ -21,6 +21,8 @@ jobs:
           find includes -name '*.php' -print0 | xargs -0 -n 1 php -l
           php -l ar-community.php
           find assets -name '*.js' -print0 | xargs -0 -n 1 node --check
+      - name: Directory regression tests
+        run: php tests/arc-people-directory-test.php
       - name: Build and verify
         run: |
           python3 - <<'PY'
