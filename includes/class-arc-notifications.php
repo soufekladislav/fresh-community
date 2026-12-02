@@ -12,6 +12,25 @@ final class ARC_Notifications {
         ));
         if($ok)self::schedule_mail();
     }
+    /** Trusted server-side application reminders. No REST write route, no mail and no private meal data. */
+    private static function system_types(): array {
+        return (array)apply_filters('arc_system_notification_types',[
+            'bud_fit'=>['label'=>'Buď FIT','message'=>'Dobré ráno! Podívej se na dnešní jídelníček.','url'=>home_url('/premium/jidelnicek/'),'premium'=>true]
+        ]);
+    }
+    public static function system(int $recipient,string $type,string $event): bool {
+        $type=sanitize_key($type);$types=self::system_types();
+        if($recipient<1 || !isset($types[$type]) || strlen($type)>26 || !ARC_Access::member($recipient) || get_user_meta($recipient,'_arc_community_suspended',true))return false;
+        if(!empty($types[$type]['premium']) && !ARC_Premium::has_membership($recipient))return false;
+        $event=trim($event);if($event==='')return false;
+        global $wpdb;
+        $key='app:'.$type.':'.hash('sha256',$event);
+        $ok=$wpdb->query($wpdb->prepare(
+            'INSERT IGNORE INTO '.self::table().' (user_id,actor_id,event_key,kind,object_id,is_read,created_at) VALUES (%d,0,%s,%s,0,0,%s)',
+            $recipient,$key,'app_'.$type,current_time('mysql',true)
+        ));
+        return $ok!==false;
+    }
     public static function boot(): void {
         add_action('arc_notify_mail_batch',[self::class,'deliver_mail_batch']);
         add_action('init',[self::class,'initialize_mail_cursor'],18);
@@ -32,6 +51,7 @@ final class ARC_Notifications {
             $cursor=(int)$r->id; $uid=(int)$r->user_id;
             // Commit cursor before delivery: a slow SMTP connection must not duplicate mail on retry.
             update_option('arc_notify_mail_cursor',$cursor,false);
+            if(str_starts_with((string)$r->kind,'app_'))continue; // In-app only.
             if(!ARC_Profile::email_notifications_enabled($uid))continue;
             $user=get_userdata($uid);if(!$user || !is_email($user->user_email))continue;
             $link=ARC_Navigation::app_link('oznameni');
@@ -117,6 +137,12 @@ final class ARC_Notifications {
         $rows=$wpdb->get_results($wpdb->prepare("SELECT id,actor_id,kind,object_id,is_read,created_at FROM $table WHERE user_id=%d ORDER BY id DESC LIMIT 35",$user));
         $out=[];
         foreach($rows as $r){
+            if(str_starts_with((string)$r->kind,'app_')){
+                $types=self::system_types();$app=$types[substr((string)$r->kind,4)]??null;
+                if(!$app)continue;
+                $out[]=['id'=>(int)$r->id,'actor_name'=>sanitize_text_field((string)$app['label']),'message'=>sanitize_text_field((string)$app['message']),'url'=>esc_url_raw((string)$app['url']),'read'=>(bool)$r->is_read,'date'=>wp_date('j. n. Y H:i',strtotime($r->created_at.' UTC')),'type'=>$r->kind,'actor_id'=>0,'avatar'=>''];
+                continue;
+            }
             $actor=(int)$r->actor_id; if($actor===$user)continue; $name=ARC_Profile::display_alias($actor);
             $link=ARC_Navigation::app_link('pratele');$message='Nové upozornění';
             switch($r->kind){

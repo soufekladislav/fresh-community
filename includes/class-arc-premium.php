@@ -1,54 +1,236 @@
 <?php
 defined('ABSPATH') || exit;
-/** Paid applications hub. Existing legacy billing stays untouched. */
+/** One paid membership for the Premium page hierarchy. WooCommerce owns all payments. */
 final class ARC_Premium {
-    public static function catalog(): array {
-        // The legacy AR catalogue belongs to Adrenaline Live only.
-        if(!ARC_Config::legacy_site()) return [];
-        return [
-          ['key'=>'ar-jidelnicek','label'=>'AR Jídelníček','description'=>'Jídelníček, plán pohybu a energetická kalkulačka','status'=>'available','url'=>home_url('/premium/jidelnicek/')],
-          ['key'=>'cykloservisy','label'=>'Mapa cykloservisů','description'=>'Vyhledávání servisů kol','status'=>'planned'],
-          ['key'=>'singletraily','label'=>'Mapa singletrailů','description'=>'Tipy na trasy','status'=>'planned'],
-          ['key'=>'fitness-benefity','label'=>'Fitness výhody','description'=>'Speciální nabídky pro členy','status'=>'planned'],
-          ['key'=>'event-benefity','label'=>'Speciální eventy','description'=>'Připravované komunitní výhody','status'=>'planned'],
-        ];
+    private const PRODUCT='arc_premium_product_id';
+    private const ROOT='arc_premium_root_id';
+    private static array $paid_cache=[];
+    public static function boot(): void {
+        add_action('admin_menu',[self::class,'menu'],31);
+        add_action('admin_post_arc_premium_save',[self::class,'save']);
+        add_action('admin_enqueue_scripts',[self::class,'admin_assets']);
+        add_action('template_redirect',[self::class,'protect'],0);
+        add_filter('rest_pre_dispatch',[self::class,'rest_guard'],9,3);
+        add_filter('rest_page_query',[self::class,'exclude_rest'],10,2);
+        add_filter('rest_post_search_query',[self::class,'exclude_rest'],10,2);
+        add_action('pre_get_posts',[self::class,'exclude_search']);
+        add_filter('wp_robots',[self::class,'robots']);
+        add_filter('woocommerce_add_to_cart_validation',[self::class,'validate_purchase'],10,3);
     }
-    /** Read-only: never starts a trial, creates an order, or changes Stripe data. */
-    public static function access(int $uid): array {
-        $scopes=apply_filters('arc_premium_entitlements',[],$uid);
-        $scopes=is_array($scopes)?array_values(array_filter($scopes,'is_string')):[];
-        // Optional WooCommerce Subscriptions adapter. No recurring charge is
-        // ever initiated by Fresh Community: the payment plugin is authoritative.
-        if($uid && function_exists('wcs_user_has_subscription')) {
-            $premiumProduct=get_page_by_path('adrenaline-live-predplatne',OBJECT,'product');
-            $premiumId=($premiumProduct instanceof WP_Post)?(int)$premiumProduct->ID:0;
-            if($premiumId && wcs_user_has_subscription($uid,$premiumId,'active')) {
-                $scopes[]='ar-jidelnicek';
+    public static function root_id(): int {
+        $id=absint(get_option(self::ROOT,0));
+        if($id && get_post_type($id)==='page')return $id;
+        $p=get_page_by_path('premium',OBJECT,'page');
+        return $p instanceof WP_Post?(int)$p->ID:0;
+    }
+    public static function root_url(): string {
+        $id=self::root_id();return $id?(string)get_permalink($id):home_url('/premium/');
+    }
+    private static function enabled(): bool {
+        return self::root_id()>0 && (ARC_Config::enabled('show_premium') || absint(get_option(self::ROOT,0))>0);
+    }
+    public static function product_id(): int {
+        $id=absint(get_option(self::PRODUCT,0));
+        if($id)return $id; // An invalid explicit setting must never silently sell another product.
+        $p=get_page_by_path('adrenaline-live-predplatne',OBJECT,'product');
+        return $p instanceof WP_Post?(int)$p->ID:0;
+    }
+    public static function product() {
+        return function_exists('wc_get_product')&&self::product_id()?wc_get_product(self::product_id()):false;
+    }
+    /** Automatic renewals are owned by WooCommerce Subscriptions + compatible Stripe gateway. */
+    public static function monthly_product($p): bool {
+        return $p && class_exists('WC_Subscriptions_Product') && function_exists('wcs_get_users_subscriptions')
+            && $p->is_type('subscription') && WC_Subscriptions_Product::is_subscription($p)
+            && (string)WC_Subscriptions_Product::get_period($p)==='month'
+            && (int)WC_Subscriptions_Product::get_interval($p)===1;
+    }
+    public static function sale_ready(): bool {
+        $p=self::product();
+        $stripe=(array)get_option('woocommerce_stripe_settings',[]);
+        return self::monthly_product($p) && $p->get_status()==='publish' && $p->is_purchasable()
+            && (float)$p->get_price()>0 && ($stripe['enabled']??'')==='yes'
+            && class_exists('WC_Stripe_API') && get_option('woocommerce_subscriptions_turn_off_automatic_payments','no')!=='yes';
+    }
+    /** True only for actual active paid subscription, not legacy pilot entitlement filters. */
+    public static function has_membership(int $uid): bool {
+        if($uid<1 || !get_userdata($uid) || !ARC_Access::member($uid) || get_user_meta($uid,'_arc_community_suspended',true))return false;
+        if(array_key_exists($uid,self::$paid_cache))return self::$paid_cache[$uid];
+        $paid=false;$id=self::product_id();
+        if($id && function_exists('wcs_get_users_subscriptions')){
+            foreach(wcs_get_users_subscriptions($uid) as $subscription){
+                if(!is_object($subscription) || !in_array($subscription->get_status(),['active','pending-cancel'],true))continue;
+                $end=(int)$subscription->get_time('end');
+                if($end>0 && $end<=time())continue;
+                if($subscription->get_status()==='pending-cancel' && !$end)continue;
+                foreach($subscription->get_items() as $item){
+                    if((int)$item->get_product_id()===$id || (int)$item->get_variation_id()===$id){$paid=true;break 2;}
+                }
             }
         }
-
-        if($uid && class_exists('ALF_Plugin') && method_exists(ALF_Plugin::instance(),'get_entitlement')) {
+        // Keep existing legacy customers' already-paid access, without initiating old billing.
+        if(!$paid && class_exists('ALF_Plugin') && method_exists(ALF_Plugin::instance(),'get_entitlement')){
             $legacy=ALF_Plugin::instance()->get_entitlement($uid);
-            if($legacy && ($legacy->status??'')==='active' && !empty($legacy->access_until)
-                && strtotime($legacy->access_until.' UTC')>=time())$scopes[]='ar-jidelnicek';
+            $paid=$legacy && in_array(($legacy->status??''),['active','pending-cancel'],true)
+                && !empty($legacy->access_until) && strtotime($legacy->access_until.' UTC')>=time();
         }
-        return ['enabled'=>count($scopes)>0,'entitlements'=>array_values(array_unique($scopes)),
-            'provider'=>'woocommerce_subscriptions_or_legacy_read_only','apps'=>apply_filters('arc_premium_apps',self::catalog()),
-            'message'=>'Komunitní účet je zdarma. Prémiové aplikace se otevírají pouze s odpovídajícím oprávněním.'];
+        return self::$paid_cache[$uid]=(bool)$paid;
+    }
+    public static function can_open(int $uid): bool {
+        return $uid>0 && (user_can($uid,'manage_options') || self::has_membership($uid));
+    }
+    public static function is_child(int $id): bool {
+        $root=self::root_id();
+        return $root>0 && $id>0 && $id!==$root && get_post_type($id)==='page'
+            && in_array($root,array_map('intval',get_post_ancestors($id)),true);
+    }
+    private static function private_response(): void {
+        if(!defined('DONOTCACHEPAGE'))define('DONOTCACHEPAGE',true);
+        do_action('litespeed_control_set_nocache','Fresh Community Premium');
+        nocache_headers();
+    }
+    public static function protect(): void {
+        if(!self::enabled() || !is_page())return;
+        $id=(int)get_queried_object_id();
+        if($id!==self::root_id() && !self::is_child($id))return;
+        self::private_response();
+        if(self::is_child($id) && !self::can_open(get_current_user_id())){
+            wp_safe_redirect(self::root_url(),302,'Fresh Community Premium');exit;
+        }
+    }
+    public static function robots(array $robots): array {
+        if(self::enabled() && is_page() && self::is_child((int)get_queried_object_id())){
+            unset($robots['index']);$robots['noindex']=true;
+        }
+        return $robots;
+    }
+    private static function child_ids(): array {
+        $pages=get_pages(['child_of'=>self::root_id(),'post_status'=>['publish','private','draft','pending','future']]);
+        return array_map(static fn($p)=>(int)$p->ID,(array)$pages);
+    }
+    public static function rest_guard($result,WP_REST_Server $server,WP_REST_Request $request) {
+        if(!self::enabled() || is_wp_error($result))return $result;
+        if(preg_match('~^/wp/v2/pages/(\d+)(?:/|$)~',$request->get_route(),$m) && self::is_child((int)$m[1])){
+            self::private_response();
+            if(!self::can_open(get_current_user_id()))return new WP_Error('arc_premium_required','Tato stránka je součástí Premium.',['status'=>403]);
+        }
+        return $result;
+    }
+    public static function exclude_rest(array $args,$request): array {
+        if(self::enabled()&&!self::can_open(get_current_user_id()))
+            $args['post__not_in']=array_values(array_unique(array_merge((array)($args['post__not_in']??[]),self::child_ids())));
+        return $args;
+    }
+    public static function exclude_search(WP_Query $query): void {
+        if(is_admin() || !$query->is_main_query() || (!$query->is_search()&&!$query->is_feed()) || !self::enabled() || self::can_open(get_current_user_id()))return;
+        $query->set('post__not_in',array_values(array_unique(array_merge((array)$query->get('post__not_in'),self::child_ids()))));
+    }
+    public static function validate_purchase($valid,$product_id,$quantity): bool {
+        if(!$valid || !self::enabled() || (int)$product_id!==self::product_id())return (bool)$valid;
+        if(self::has_membership(get_current_user_id())){wc_add_notice('Premium již máš aktivní. Spravuj své předplatné v účtu.','error');return false;}
+        if(!self::sale_ready()){wc_add_notice('Měsíční předplatné zatím není připravené k objednání.','error');return false;}
+        return true;
+    }
+    public static function menu(): void {
+        if(ARC_Config::enabled('show_premium')||self::root_id())
+            add_submenu_page('ar-community','Premium','Premium','manage_options','arc-premium-settings',[self::class,'settings']);
+    }
+    public static function admin_assets(string $hook): void {
+        if(isset($_GET['page']) && $_GET['page']==='arc-premium-settings' && function_exists('WC')){
+            wp_enqueue_script('wc-enhanced-select');wp_enqueue_style('woocommerce_admin_styles');
+        }
+    }
+    public static function save(): void {
+        if(!current_user_can('manage_options'))wp_die('Nedostatečná oprávnění.');
+        check_admin_referer('arc_premium_settings');
+        $id=absint($_POST['product_id']??0);$root=absint($_POST['root_id']??0);
+        if($id && (!function_exists('wc_get_product') || !wc_get_product($id) || get_post_type($id)!=='product'))wp_die('Vyber platný produkt WooCommerce.');
+        if($root && get_post_type($root)!=='page')wp_die('Vyber platnou stránku.');
+        update_option(self::PRODUCT,$id,false);update_option(self::ROOT,$root,false);
+        // Explicit admin action; preserve all historical application data.
+        if(!empty($_POST['disable_pilots'])){
+            update_option('arj_pilot_free','no',false);update_option('ark_pilot_free','no',false);
+        }
+        wp_safe_redirect(admin_url('admin.php?page=arc-premium-settings&updated=1'));exit;
+    }
+    public static function settings(): void {
+        if(!current_user_can('manage_options'))wp_die('Nedostatečná oprávnění.');
+        $p=self::product();$stripe=(array)get_option('woocommerce_stripe_settings',[]);
+        echo '<div class="wrap"><h1>Fresh Community – Premium</h1><p>Jeden produkt, jedno měsíční členství, všechny podstránky vybrané stránky Premium. Platby, automatické obnovy a zrušení spravuje WooCommerce Subscriptions.</p>';
+        if(isset($_GET['updated']))echo '<div class="notice notice-success"><p>Nastavení uloženo.</p></div>';
+        echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arc_premium_save">';
+        wp_nonce_field('arc_premium_settings');
+        echo '<table class="form-table"><tr><th>Stránka Premium</th><td>';
+        wp_dropdown_pages(['name'=>'root_id','selected'=>self::root_id(),'show_option_none'=>'Automaticky: /premium/','option_none_value'=>0,'post_status'=>'publish']);
+        echo '<p class="description">Samotná stránka je veřejná. Všechny její potomky chráníme podle členství.</p></td></tr><tr><th>Produkt předplatného</th><td>';
+        if(function_exists('WC')){
+            echo '<select class="wc-product-search" name="product_id" style="width:360px" data-placeholder="Vyhledat produkt" data-action="woocommerce_json_search_products" data-allow_clear="true"><option value=""></option>';
+            if($p)echo '<option value="'.(int)$p->get_id().'" selected>'.esc_html($p->get_name().' (#'.$p->get_id().')').'</option>';
+            echo '</select>';
+        }else echo '<input type="number" name="product_id" min="0" value="'.(int)self::product_id().'">';
+        echo '<p class="description">Použij jednoduché virtuální předplatné, interval 1 měsíc, cena 150 Kč; bez jednorázového režimu. Cenu a podmínky upravuje WooCommerce.</p></td></tr><tr><th>Staré piloty</th><td><label><input type="checkbox" name="disable_pilots" value="1" checked> Vypnout bezplatný pilot jídelníčku a kalkulačky</label><p class="description">Nevymaže žádná data. Veřejný režim samotné kalkulačky tím není měněn.</p></td></tr></table>';
+        submit_button('Uložit Premium');echo '</form><h2>Kontrola připravenosti prodeje</h2><table class="widefat striped" style="max-width:760px"><tbody>';
+        foreach(['WooCommerce Subscriptions'=>function_exists('wcs_get_users_subscriptions'),'Měsíční produkt (1 měsíc)'=>self::monthly_product($p),'Stripe zapnutý'=>class_exists('WC_Stripe_API')&&($stripe['enabled']??'')==='yes','Automatické obnovy nejsou vypnuté'=>get_option('woocommerce_subscriptions_turn_off_automatic_payments','no')!=='yes','Prodej připraven podle lokálních kontrol'=>self::sale_ready()] as $label=>$ok)echo '<tr><th>'.esc_html($label).'</th><td>'.($ok?'Ano':'Ne').'</td></tr>';
+        echo '</tbody></table><p>Režim Stripe: '.esc_html(($stripe['testmode']??'')==='yes'?'TEST':'LIVE / ověř v nastavení brány').'. Skutečnou platbu, automatickou obnovu, webhooky a zrušení je nutné otestovat na webu. V nastavení produktu omez počet aktivních předplatných na jedno.</p><p>V LiteSpeed Cache vyluč /premium/ a všechny podstránky; po instalaci vymaž starou cache. Samostatná REST/AJAX rozhraní aplikací musí používat <code>ARC_Premium::has_membership($uid)</code>.</p></div>';
+    }
+    public static function catalog(): array {
+        if(!ARC_Config::legacy_site())return [];
+        return [
+            ['key'=>'ar-jidelnicek','label'=>'Buď FIT','description'=>'Sedm dní inspirace pro aktivní život.','status'=>'planned','url'=>home_url('/premium/jidelnicek/'),'image'=>home_url('/wp-content/uploads/2025/05/food-fitness-68275c4f63e02.jpg')],
+            ['key'=>'ar-hory','label'=>'Adrenaline Hory','description'=>'Každodenní sněhové zpravodajství z hor.','status'=>'planned','url'=>home_url('/premium/hory/')],
+            ['key'=>'ar-kalkulacka','label'=>'Energetická kalkulačka','description'=>'Orientační energetická potřeba a BMI.','status'=>'planned','url'=>home_url('/premium/kalkulacka/')],
+        ];
+    }
+    public static function apps(): array {
+        $apps=apply_filters('arc_premium_apps',self::catalog());$out=[];
+        foreach((array)$apps as $app){
+            if(!is_array($app))continue;$key=sanitize_key((string)($app['key']??''));if(!$key)continue;
+            // Keep legacy app registrations but do not market the old pilot as Buď FIT.
+            if($key==='ar-jidelnicek'){
+                $app['label']='Buď FIT';$app['image']=home_url('/wp-content/uploads/2025/05/food-fitness-68275c4f63e02.jpg');
+                $app['description']='Sedm dní inspirace pro aktivní život.';
+                if(!defined('AR_BUD_FIT_VERSION'))$app['status']='planned';
+            }
+            $out[$key]=$app;
+        }
+        return array_values($out);
+    }
+    public static function access(int $uid): array {
+        $paid=self::has_membership($uid);$apps=self::apps();$scopes=[];
+        if($paid){
+            $scopes=['ar-jidelnicek','ar-kalkulacka','ar-hory'];
+            foreach($apps as $app)$scopes[]=sanitize_key((string)$app['key']);
+            $scopes=apply_filters('arc_premium_entitlements',$scopes,$uid);
+        }elseif(!self::enabled())$scopes=apply_filters('arc_premium_entitlements',[],$uid);
+        return ['enabled'=>$paid || (!self::enabled()&&!empty($scopes)),'paid'=>$paid,'entitlements'=>array_values(array_unique(array_filter((array)$scopes,'is_string'))),
+            'provider'=>'woocommerce_subscriptions_or_legacy_read_only','apps'=>$apps,
+            'message'=>'Jedno členství pro všechny aplikace Premium.'];
     }
     public static function render(): string {
-        wp_enqueue_style('arc-live',ARC_URL.'assets/live.css',[],ARC_VERSION);
-        $access=self::access(get_current_user_id());
-        $out='<section class="arc-premium-hub"><div class="arc-premium-intro"><span>'.esc_html(ARC_Config::name()).' PREMIUM</span><h1>Více možností pro aktivní život</h1><p>Komunita je zdarma. Nadstandardní aplikace postupně přibývají podle potřeb členů.</p></div><div class="arc-premium-grid">';
-        foreach($access['apps'] as $app){
-            $key=sanitize_key((string)($app['key']??''));$label=esc_html((string)($app['label']??''));
-            $available=($app['status']??'')==='available' && in_array($key,$access['entitlements'],true);
-            $out.='<article class="arc-premium-card"><small>'.($available?'AKTIVNÍ':'PŘIPRAVUJEME').'</small><h2>'.$label.'</h2><p>'.esc_html((string)($app['description']??'')).'</p>';
-            if($available && !empty($app['url']))$out.='<a class="arc-premium-link" href="'.esc_url($app['url']).'">Otevřít aplikaci →</a>';
-            elseif(($app['status']??'')==='available')$out.='<span class="arc-premium-muted">Dostupné po aktivaci příslušného členství</span>';
-            else $out.='<span class="arc-premium-muted">Připravujeme</span>';
-            $out.='</article>';
+        wp_enqueue_style('arc-premium',ARC_URL.'assets/premium.css',[],ARC_VERSION);
+        $uid=get_current_user_id();$paid=self::has_membership($uid);$preview=!$paid && $uid && user_can($uid,'manage_options');
+        $apps=self::apps();$p=self::product();$ready=self::sale_ready();
+        $out='<section class="arc-premium-hub arc-premium-v2">';
+        if(!$paid&&!$preview){
+            $out.='<div class="arc-premium-intro"><span>ADRENALINE LIVE PREMIUM</span><h1>Pojď se bavit. Pojď pomáhat.</h1><p>Tvoříme komunitu a užitečné služby pro aktivní život. Společně rozhodujeme, co vznikne příště.</p></div><div class="arc-premium-offer"><div><h2>Jedno členství. Všechny aplikace.</h2><p>Inspirace pro každý den, informace z hor a další možnosti podle potřeb komunity.</p>';
+            if($ready){
+                $out.='<div class="arc-premium-price">'.wp_kses_post(wc_price((float)wc_get_price_to_display($p))).'<small> / měsíc</small></div><p>Automatické měsíční obnovení. Předplatné spravuješ ve svém účtu.</p><a class="arc-premium-link" href="'.esc_url($p->get_permalink()).'">Stát se členem Premium →</a>';
+            }else $out.='<p class="arc-premium-muted">Předplatné právě připravujeme. Objednávka zatím není dostupná.</p>';
+            return $out.'</div></div></section>';
         }
-        return $out.'</div><p class="arc-premium-note">Přístup k aplikacím se ověřuje podle aktivního předplatného. Platby a jejich obnovení spravuje WooCommerce s příslušným předplatným.</p></section>';
+        $out.='<div class="arc-premium-intro"><span>ADRENALINE LIVE PREMIUM</span><h1>Více možností pro aktivní život</h1><p>Všechny aplikace na jednom místě.</p>';
+        if($preview)$out.='<p class="arc-premium-preview">Náhled administrátora – placené členství není aktivní.</p>';
+        if($paid && function_exists('wc_get_account_endpoint_url'))$out.='<a class="arc-premium-manage" href="'.esc_url(wc_get_account_endpoint_url('subscriptions')).'">Spravovat předplatné →</a>';
+        $out.='</div><div class="arc-premium-grid">';
+        foreach($apps as $app){
+            $available=($app['status']??'')==='available'&&!empty($app['url']);
+            $out.='<article class="arc-premium-card">';
+            if(!empty($app['image']))$out.='<img class="arc-premium-image" src="'.esc_url($app['image']).'" alt="" loading="lazy" decoding="async">';
+            $out.='<div class="arc-premium-card-body"><small>'.($available?'K DISPOZICI':'PŘIPRAVUJEME').'</small><h2>'.esc_html((string)($app['label']??'')).'</h2><p>'.esc_html((string)($app['description']??'')).'</p>';
+            if($available)$out.='<a class="arc-premium-link" href="'.esc_url($app['url']).'">Otevřít aplikaci →</a>';
+            else $out.='<span class="arc-premium-muted">Již brzy</span>';
+            $out.='</div></article>';
+        }
+        return $out.'</div></section>';
     }
 }

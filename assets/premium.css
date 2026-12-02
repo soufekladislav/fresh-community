@@ -1,0 +1,25 @@
+/* Only Premium, no global theme or community layout overrides. */
+.arc-premium-hub.arc-premium-v2{width:100%;max-width:1140px;min-width:0;margin:0 auto;padding:24px 12px 110px;box-sizing:border-box;font-family:Poppins,sans-serif;color:#343434;overflow-wrap:anywhere}
+.arc-premium-v2 *{box-sizing:border-box;min-width:0}
+.arc-premium-v2 .arc-premium-intro{background:#343434;color:#fff;padding:clamp(20px,4vw,36px);border-radius:24px;margin-bottom:20px}
+.arc-premium-v2 .arc-premium-intro span{color:#A0C527;font-weight:800;font-size:13px}
+.arc-premium-v2 .arc-premium-intro h1{color:#fff!important;font-size:clamp(27px,4vw,43px);line-height:1.15;margin:12px 0}
+.arc-premium-v2 .arc-premium-intro p{color:#fff!important;margin:10px 0;line-height:1.6}
+.arc-premium-v2 .arc-premium-manage{display:inline-block;color:#d9ee95!important;font-weight:600;margin-top:8px}
+.arc-premium-v2 .arc-premium-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.arc-premium-v2 .arc-premium-card{display:flex;flex-direction:column;overflow:hidden;padding:0;background:#fff;border:1px solid #e3e7df;border-radius:20px;box-shadow:0 6px 20px #0000000b}
+.arc-premium-v2 .arc-premium-image{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin:0;border-radius:0}
+.arc-premium-v2 .arc-premium-card-body{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;flex:1}
+.arc-premium-v2 .arc-premium-card small{color:#E5175D;font-size:11px;font-weight:800}
+.arc-premium-v2 .arc-premium-card h2,.arc-premium-v2 .arc-premium-offer h2{color:#343434;font-size:21px!important;line-height:1.3;margin:0}
+.arc-premium-v2 .arc-premium-card p{color:#555;line-height:1.6;font-size:14px;margin:0 0 8px}
+.arc-premium-v2 a.arc-premium-link{display:inline-flex!important;align-items:center;justify-content:center;max-width:100%;margin-top:auto;padding:12px 18px!important;border-radius:999px!important;background:#E5175D!important;color:#fff!important;font:700 14px/1.4 Poppins,sans-serif!important;text-decoration:none!important;text-align:center;border:0!important;box-shadow:none!important;white-space:normal!important}
+.arc-premium-v2 a.arc-premium-link:hover{background:#c71351!important;color:#fff!important}
+.arc-premium-v2 a.arc-premium-link:focus-visible{outline:2px solid #343434;outline-offset:3px}
+.arc-premium-v2 .arc-premium-muted{color:#666;font-size:13px;margin-top:auto}
+.arc-premium-v2 .arc-premium-offer{max-width:620px;margin:0 auto;border:1px solid #e3e7df;border-radius:24px;padding:clamp(20px,4vw,36px);background:#fff;box-shadow:0 6px 20px #0000000b}
+.arc-premium-v2 .arc-premium-offer p{line-height:1.6}
+.arc-premium-v2 .arc-premium-price{font-size:clamp(32px,5vw,46px);font-weight:800;color:#343434;margin:20px 0}
+.arc-premium-v2 .arc-premium-price small{font-size:16px;font-weight:500;color:#666}
+@media(max-width:850px){.arc-premium-v2 .arc-premium-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.arc-premium-v2 .arc-premium-grid{grid-template-columns:minmax(0,1fr)}.arc-premium-hub.arc-premium-v2{padding:16px 8px 105px}}

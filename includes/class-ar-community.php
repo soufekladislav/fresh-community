@@ -21,6 +21,7 @@ final class AR_Community {
         ARC_Feedback::boot();
         ARC_Onboarding::boot();
         ARC_Notifications::boot();
+        ARC_Premium::boot();
         ARC_PWA::boot();
         ARC_Management::boot();
         ARC_Member_Panel::boot();

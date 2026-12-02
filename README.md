@@ -79,3 +79,10 @@ Instalace: aktualizace stávajícího pluginu, beze změny názvu adresáře. Ne
 - Oprava skutečné šířky karet, partnerských štítků, vyhledávání a pozvánek v `[ar_community_friends]`.
 - Záložky mají vlastní vodorovný posuv, nikoli celý dokument; stávající spodní navigace se na mobilu ukotví mimo Elementor kontejnery.
 - Žádné změny dat, přátelství, provizí, jiných shortcode ani globálních stylů stránek.
+
+## 0.2.25 – Premium
+- Jeden konfigurovatelný WooCommerce produkt a nadřazená stránka. `[ar_live_premium]` zobrazuje nabídku nebo členský přehled; všechny potomky chrání serverově. Pilotní scopes nejsou placeným členstvím.
+- Fresh Community → Premium: vyber produkt typu jednoduché měsíční předplatné (150 Kč, 1 měsíc), ulož a vypni piloty. WooCommerce Subscriptions + Stripe zajišťují obnovy, nikoli vlastní cron Fresh Community. Zachován read-only legacy přístup. Vymaž LiteSpeed cache a vyluč Premium strom z veřejného cache.
+- API pro aplikace: `ARC_Premium::has_membership($uid)`; `ARC_Notifications::system($uid,'bud_fit',wp_date('Y-m-d'))` (pouze in-app, idempotentní dokud záznam existuje). Další typy přes `arc_system_notification_types`. Aplikace sama plánuje doručení a udržuje vlastní příznak posledního dne odeslání.
+- Buď FIT a Adrenaline Hory zůstávají označeny jako připravované do instalace skutečných modulů. Nemění se síť, menu, zeď ani účty.
+- Před živým prodejem otestuj Stripe v test režimu: nákup, webhook, automatická obnova, neúspěšná obnova, zrušení a konec zaplaceného období. Vyžaduje kompatibilní WooCommerce Subscriptions; samotná brána Stripe nestačí.
