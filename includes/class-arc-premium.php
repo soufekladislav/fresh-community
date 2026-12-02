@@ -43,7 +43,10 @@ final class ARC_Premium {
         return $p && class_exists('WC_Subscriptions_Product') && function_exists('wcs_get_users_subscriptions')
             && $p->is_type('subscription') && WC_Subscriptions_Product::is_subscription($p)
             && (string)WC_Subscriptions_Product::get_period($p)==='month'
-            && (int)WC_Subscriptions_Product::get_interval($p)===1;
+            && (int)WC_Subscriptions_Product::get_interval($p)===1
+            && (int)WC_Subscriptions_Product::get_trial_length($p)===0
+            && (float)WC_Subscriptions_Product::get_sign_up_fee($p)===0.0
+            && (int)WC_Subscriptions_Product::get_length($p)===0 && $p->is_virtual();
     }
     public static function sale_ready(): bool {
         $p=self::product();
@@ -110,6 +113,7 @@ final class ARC_Premium {
     }
     public static function rest_guard($result,WP_REST_Server $server,WP_REST_Request $request) {
         if(!self::enabled() || is_wp_error($result))return $result;
+        if(in_array($request->get_route(),['/wp/v2/pages','/wp/v2/search'],true) && self::can_open(get_current_user_id()))self::private_response();
         if(preg_match('~^/wp/v2/pages/(\d+)(?:/|$)~',$request->get_route(),$m) && self::is_child((int)$m[1])){
             self::private_response();
             if(!self::can_open(get_current_user_id()))return new WP_Error('arc_premium_required','Tato stránka je součástí Premium.',['status'=>403]);
@@ -117,8 +121,12 @@ final class ARC_Premium {
         return $result;
     }
     public static function exclude_rest(array $args,$request): array {
-        if(self::enabled()&&!self::can_open(get_current_user_id()))
-            $args['post__not_in']=array_values(array_unique(array_merge((array)($args['post__not_in']??[]),self::child_ids())));
+        if(self::enabled()&&!self::can_open(get_current_user_id())){
+            $excluded=self::child_ids();
+            $args['post__not_in']=array_values(array_unique(array_merge((array)($args['post__not_in']??[]),$excluded)));
+            // WP_Query prioritises post__in over post__not_in; prevent explicit include bypass.
+            if(!empty($args['post__in']))$args['post__in']=array_values(array_diff(array_map('intval',(array)$args['post__in']),$excluded))?:[0];
+        }
         return $args;
     }
     public static function exclude_search(WP_Query $query): void {
@@ -127,6 +135,7 @@ final class ARC_Premium {
     }
     public static function validate_purchase($valid,$product_id,$quantity): bool {
         if(!$valid || !self::enabled() || (int)$product_id!==self::product_id())return (bool)$valid;
+        if((int)$quantity!==1){wc_add_notice('Objednej pouze jedno členství Premium.','error');return false;}
         if(self::has_membership(get_current_user_id())){wc_add_notice('Premium již máš aktivní. Spravuj své předplatné v účtu.','error');return false;}
         if(!self::sale_ready()){wc_add_notice('Měsíční předplatné zatím není připravené k objednání.','error');return false;}
         return true;
@@ -168,9 +177,9 @@ final class ARC_Premium {
             if($p)echo '<option value="'.(int)$p->get_id().'" selected>'.esc_html($p->get_name().' (#'.$p->get_id().')').'</option>';
             echo '</select>';
         }else echo '<input type="number" name="product_id" min="0" value="'.(int)self::product_id().'">';
-        echo '<p class="description">Použij jednoduché virtuální předplatné, interval 1 měsíc, cena 150 Kč; bez jednorázového režimu. Cenu a podmínky upravuje WooCommerce.</p></td></tr><tr><th>Staré piloty</th><td><label><input type="checkbox" name="disable_pilots" value="1" checked> Vypnout bezplatný pilot jídelníčku a kalkulačky</label><p class="description">Nevymaže žádná data. Veřejný režim samotné kalkulačky tím není měněn.</p></td></tr></table>';
+        echo '<p class="description">Použij jednoduché virtuální předplatné, interval 1 měsíc, cena 150 Kč, bez vstupního poplatku, bez zkušební doby a bez data vypršení. Cenu a podmínky upravuje WooCommerce.</p></td></tr><tr><th>Staré piloty</th><td><label><input type="checkbox" name="disable_pilots" value="1" checked> Vypnout bezplatný pilot jídelníčku a kalkulačky</label><p class="description">Nevymaže žádná data. Veřejný režim samotné kalkulačky tím není měněn.</p></td></tr></table>';
         submit_button('Uložit Premium');echo '</form><h2>Kontrola připravenosti prodeje</h2><table class="widefat striped" style="max-width:760px"><tbody>';
-        foreach(['WooCommerce Subscriptions'=>function_exists('wcs_get_users_subscriptions'),'Měsíční produkt (1 měsíc)'=>self::monthly_product($p),'Stripe zapnutý'=>class_exists('WC_Stripe_API')&&($stripe['enabled']??'')==='yes','Automatické obnovy nejsou vypnuté'=>get_option('woocommerce_subscriptions_turn_off_automatic_payments','no')!=='yes','Prodej připraven podle lokálních kontrol'=>self::sale_ready()] as $label=>$ok)echo '<tr><th>'.esc_html($label).'</th><td>'.($ok?'Ano':'Ne').'</td></tr>';
+        foreach(['WooCommerce Subscriptions'=>function_exists('wcs_get_users_subscriptions'),'Virtuální měsíční produkt bez zkušební doby a vstupního poplatku'=>self::monthly_product($p),'Stripe zapnutý'=>class_exists('WC_Stripe_API')&&($stripe['enabled']??'')==='yes','Automatické obnovy nejsou vypnuté'=>get_option('woocommerce_subscriptions_turn_off_automatic_payments','no')!=='yes','Prodej připraven podle lokálních kontrol'=>self::sale_ready()] as $label=>$ok)echo '<tr><th>'.esc_html($label).'</th><td>'.($ok?'Ano':'Ne').'</td></tr>';
         echo '</tbody></table><p>Režim Stripe: '.esc_html(($stripe['testmode']??'')==='yes'?'TEST':'LIVE / ověř v nastavení brány').'. Skutečnou platbu, automatickou obnovu, webhooky a zrušení je nutné otestovat na webu. V nastavení produktu omez počet aktivních předplatných na jedno.</p><p>V LiteSpeed Cache vyluč /premium/ a všechny podstránky; po instalaci vymaž starou cache. Samostatná REST/AJAX rozhraní aplikací musí používat <code>ARC_Premium::has_membership($uid)</code>.</p></div>';
     }
     public static function catalog(): array {
