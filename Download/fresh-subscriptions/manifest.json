@@ -1,0 +1,7 @@
+{
+  "slug": "fresh-subscriptions",
+  "version": "0.1.0",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-subscriptions/fresh-subscriptions-0.1.0.zip",
+  "sha256": "a6d668712bf8c37e9d71e59ef08a1beca1872c3d7044b1bb9fa6a06e77379b58",
+  "changelog": "Stripe Billing a objednávky WooCommerce"
+}

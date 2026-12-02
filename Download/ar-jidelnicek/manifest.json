@@ -1,7 +1,7 @@
 {
   "slug": "ar-jidelnicek",
-  "version": "0.3.0",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/ar-jidelnicek-0.3.0.zip",
-  "sha256": "f340d3b05e9101243e7f9ff7bfb0674e9bb894877c605ec5ffe4645a8780bf77",
+  "version": "0.3.1",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/ar-jidelnicek-0.3.1.zip",
+  "sha256": "c32b614375b003864d3e0bd2db92db033b2f5db2252b946a9f4166233fc69e52",
   "changelog": "Buď FIT: automatický sedmidenní jídelníček s AI"
 }
