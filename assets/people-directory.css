@@ -1,0 +1,26 @@
+/* Scoped public directory, no effect on theme, account or WP admin. */
+.arc-people-directory{--arc-dir-pink:#E5175D;--arc-dir-green:#A0C527;color:#343434;width:100%;max-width:1180px;margin:0 auto;padding:24px 12px 96px;box-sizing:border-box;font-family:inherit}
+.arc-people-directory *{box-sizing:border-box;min-width:0}
+.arc-people-directory>h2{margin:0 0 7px;font-size:clamp(23px,3vw,32px);line-height:1.2}
+.arc-people-directory .arc-people-intro{margin:0 0 22px;color:#666;font-size:14px;line-height:1.6}
+.arc-people-directory .arc-people-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.arc-people-directory .arc-person-card{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid #e3e7df;border-radius:20px;background:#fff;box-shadow:0 4px 18px #172a1710;overflow-wrap:anywhere}
+.arc-people-directory .arc-person-head{display:flex;align-items:center;gap:14px}
+.arc-people-directory .arc-person-photo{width:88px;height:88px;flex:0 0 88px;border-radius:18px;background:#eff4e5;overflow:hidden;display:grid;place-items:center;color:#536929;text-decoration:none;font-size:32px;font-weight:700}
+.arc-people-directory .arc-person-photo img{width:100%;height:100%;object-fit:cover;display:block;margin:0;border-radius:0}
+.arc-people-directory .arc-person-heading h3{margin:0 0 5px;font-size:17px;font-weight:700;line-height:1.35}
+.arc-people-directory .arc-person-heading h3 a{color:#343434;text-decoration:none}
+.arc-people-directory .arc-person-heading h3 a:hover{color:var(--arc-dir-pink)}
+.arc-people-directory .arc-person-profession{margin:0;color:#718a26;font-size:13px;font-weight:700;line-height:1.4}
+.arc-people-directory .arc-person-description,.arc-people-directory .arc-person-bio{margin:0;color:#555;font-size:13px;line-height:1.65}
+.arc-people-directory .arc-person-tags{display:flex;flex-wrap:wrap;gap:5px}
+.arc-people-directory .arc-person-tags span{padding:4px 9px;border-radius:999px;background:#f0f5e5;color:#465c19;font-size:11px;line-height:1.35}
+.arc-people-directory .arc-person-link{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:13px;border-top:1px solid #edf0e9;color:var(--arc-dir-pink);font-size:13px;font-weight:700;text-decoration:none}
+.arc-people-directory .arc-people-footer{text-align:center;padding:20px 0}
+.arc-people-directory .arc-people-more{display:inline-flex;padding:11px 22px;border-radius:999px;background:var(--arc-dir-green);color:#242424;font-weight:700;text-decoration:none}
+.arc-people-directory .arc-people-more[hidden],.arc-people-directory [data-arc-people-sentinel][hidden]{display:none!important}
+.arc-people-directory .arc-people-more[aria-busy=true]{opacity:.6;pointer-events:none}
+.arc-people-directory [data-arc-people-status]{margin:0 0 12px;color:#666;font-size:13px}
+.arc-people-directory [data-arc-people-sentinel]{height:1px}
+@media(max-width:900px){.arc-people-directory .arc-people-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.arc-people-directory .arc-people-cards{grid-template-columns:minmax(0,1fr);gap:12px}.arc-people-directory .arc-person-card{padding:17px}.arc-people-directory .arc-person-photo{width:80px;height:80px;flex-basis:80px}}

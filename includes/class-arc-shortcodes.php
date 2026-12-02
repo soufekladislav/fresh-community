@@ -241,15 +241,7 @@ final class ARC_Shortcodes {
     public static function people(): string {
         if(ARC_Access::invite_only() && !ARC_Access::member())return ARC_Access::denied();
         if(isset($_GET['ar_member'])) return self::profile();
-        self::assets();
-        $users=get_users(['meta_key'=>'_arc_profile_visibility','meta_value'=>'public','number'=>32,'orderby'=>'registered','order'=>'DESC']);
-        $html='<div class="arc-wrap"><h2>Lidé a profily</h2><div class="arc-grid">';
-        foreach($users as $u) {
-            $html.='<article class="arc-panel"><h3><a href="'.esc_url(ARC_Data::member_url((int)$u->ID)).'">'.esc_html(ARC_Profile::display_alias((int)$u->ID)).'</a></h3>';
-            $html.='<p>'.esc_html((string)get_user_meta($u->ID,ARC_Data::META_INTERESTS,true)).'</p></article>';
-        }
-        if(!$users) $html.='<p>První veřejné profily teprve vznikají.</p>';
-        return $html.'</div></div>';
+        return ARC_People_Directory::render();
     }
     /** One Elementor template + query arg makes a unique shareable URL for each member. */
     public static function profile(): string {

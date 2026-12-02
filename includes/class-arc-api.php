@@ -41,6 +41,9 @@ final class ARC_API {
         register_rest_route(self::NS,'/library',[
             'methods'=>'GET','permission_callback'=>$public,'callback'=>[self::class,'library'],
         ]);
+        register_rest_route(self::NS,'/people-directory',[
+            'methods'=>'GET','permission_callback'=>$public,'callback'=>[ARC_People_Directory::class,'rest'],
+        ]);
         register_rest_route(self::NS,'/people',[
             'methods'=>'GET','permission_callback'=>$public,'callback'=>[self::class,'people'],
         ]);

@@ -70,3 +70,7 @@ Instalace: aktualizace stávajícího pluginu, beze změny názvu adresáře. Ne
 - Recover uniquely identifiable legacy product shares; no remote fetching or guessed product.
 - Defer auxiliary feed requests; reuse friend set for feed authorization; reduce notification polling.
 - Compact reversible video sound toggle and larger responsive previews.
+
+## 0.2.23 – veřejný katalog lidí
+- `[ar_community_people]`: serverové vizitky, foto, profese, zkušenosti, bio, zájmy, odkaz na profil; 12 vizitek na dávku, automatické načítání a záložní odkaz.
+- Pouze veřejné, neblokované profily s přístupem do komunity; žádné nové databázové klíče ani změny affiliate či eventů. Prázdné profesní údaje nejsou důvodem ke skrytí veřejného profilu.
