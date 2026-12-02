@@ -56,7 +56,7 @@ jobs:
               for n in z.namelist(): assert z.read(n)==(root/n.split('/',1)[1]).read_bytes()
           for old in d.glob('fresh-community-*.zip'):
               if old!=p: old.unlink()
-          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Fresh Subscriptions a ruční Premium oprávnění '+v),ensure_ascii=False,indent=2)+'\n')
+          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Přehled aplikací před správou Premium a návrat ze Stripe '+v),ensure_ascii=False,indent=2)+'\n')
           app=root/'apps/ar-jidelnicek'
           av=re.search(r'^\s*\*\s*Version:\s*(\d+\.\d+\.\d+)\s*$',(app/'ar-jidelnicek.php').read_text(),re.M)[1]
           assert "define('AR_BUD_FIT_VERSION','"+av+"')" in (app/'ar-jidelnicek.php').read_text()
@@ -84,7 +84,7 @@ jobs:
               for n in z.namelist(): assert z.read(n)==(app/n.split('/',1)[1]).read_bytes()
           for old in sd.glob('fresh-subscriptions-*.zip'):
               if old!=sp: old.unlink()
-          (sd/'manifest.json').write_text(json.dumps(dict(slug='fresh-subscriptions',version=sv,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-subscriptions/'+sp.name,sha256=hashlib.sha256(sp.read_bytes()).hexdigest(),changelog='Stripe Billing a objednávky WooCommerce'),ensure_ascii=False,indent=2)+'\n')
+          (sd/'manifest.json').write_text(json.dumps(dict(slug='fresh-subscriptions',version=sv,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-subscriptions/'+sp.name,sha256=hashlib.sha256(sp.read_bytes()).hexdigest(),changelog='Ověření návratu ze Stripe, dokončené LIVE objednávky a kompaktní přehled'),ensure_ascii=False,indent=2)+'\n')
           PY
       - name: Publish verified package
         run: |

@@ -278,6 +278,10 @@ final class ARC_Premium {
         $uid=get_current_user_id();$paid=self::has_membership($uid);$preview=!$paid && $uid && user_can($uid,'manage_options');
         $apps=self::apps();$p=self::product();$ready=self::sale_ready()&&self::sales_enabled();
         $out='<section class="arc-premium-hub arc-premium-v2">';
+        if(!$paid && class_exists('Fresh_Subscriptions') && method_exists('Fresh_Subscriptions','return_panel')){
+            $panel=Fresh_Subscriptions::return_panel(self::product_id());
+            if($panel!=='')return $out.$panel.'</section>';
+        }
         if(!$paid&&!$preview){
             $out.='<div class="arc-premium-intro"><span>ADRENALINE LIVE PREMIUM</span><h1>Pojď se bavit. Pojď pomáhat.</h1><p>Tvoříme komunitu a užitečné služby pro aktivní život. Společně rozhodujeme, co vznikne příště.</p></div><div class="arc-premium-offer"><div><h2>Jedno členství. Všechny aplikace.</h2><p>Inspirace pro každý den, informace z hor a další možnosti podle potřeb komunity.</p>';
             if($ready && class_exists('Fresh_Subscriptions')){
@@ -289,9 +293,8 @@ final class ARC_Premium {
         }
         $out.='<div class="arc-premium-intro"><span>ADRENALINE LIVE PREMIUM</span><h1>Více možností pro aktivní život</h1><p>Všechny aplikace na jednom místě.</p>';
         if($preview)$out.='<p class="arc-premium-preview">Náhled administrátora – placené členství není aktivní.</p>';
-        if($paid && class_exists('Fresh_Subscriptions'))$out.='</div>'.self::membership_shortcode().'<div class="arc-premium-grid">';
-        elseif($paid && function_exists('wc_get_account_endpoint_url'))$out.='<a class="arc-premium-manage" href="'.esc_url(wc_get_account_endpoint_url('subscriptions')).'">Spravovat předplatné →</a>';
-        if(!($paid && class_exists('Fresh_Subscriptions')))$out.='</div><div class="arc-premium-grid">';
+        if($paid && !class_exists('Fresh_Subscriptions') && function_exists('wc_get_account_endpoint_url'))$out.='<a class="arc-premium-manage" href="'.esc_url(wc_get_account_endpoint_url('subscriptions')).'">Spravovat předplatné →</a>';
+        $out.='</div><div class="arc-premium-grid">';
         foreach($apps as $app){
             $available=($app['status']??'')==='available'&&!empty($app['url']);
             $out.='<article class="arc-premium-card">';
@@ -301,6 +304,8 @@ final class ARC_Premium {
             else $out.='<span class="arc-premium-muted">Již brzy</span>';
             $out.='</div></article>';
         }
-        return $out.'</div></section>';
+        $out.='</div>';
+        if($paid && class_exists('Fresh_Subscriptions'))$out.=self::membership_shortcode();
+        return $out.'</section>';
     }
 }

@@ -22,3 +22,11 @@ $bad=$i;$bad['amount_paid']=14000;check(!Fresh_Subscriptions::invoice_valid($bad
 $bad=$pi;$bad['status']='requires_action';check(!Fresh_Subscriptions::invoice_valid($i,$bad,$row),'SCA incomplete rejected');
 $bad=$pi;$bad['customer']='cus_other';check(!Fresh_Subscriptions::invoice_valid($i,$bad,$row),'other customer rejected');
 $bad=$i;$bad['lines']['data'][0]['price']['recurring']['interval_count']=6;check(!Fresh_Subscriptions::invoice_valid($bad,$pi,$row),'wrong period rejected');
+
+$row=(object)['user_id'=>425,'product_id'=>98948,'live'=>0,'session_id'=>'cs_test_example','token'=>'test_token'];
+$s=['id'=>'cs_test_example','client_reference_id'=>'test_token','metadata'=>['fresh_token'=>'test_token'],'livemode'=>false,'mode'=>'subscription'];
+check(Fresh_Subscriptions::return_session_matches($s,$row,425,98948,0),'return matches authenticated purchaser/session');
+check(!Fresh_Subscriptions::return_session_matches($s,$row,426,98948,0),'return cannot use another user session');
+check(!Fresh_Subscriptions::return_session_matches($s,$row,425,98948,1),'return rejects other Stripe mode');
+$bad=$s;$bad['metadata']['fresh_token']='other';check(!Fresh_Subscriptions::return_session_matches($bad,$row,425,98948,0),'return rejects mismatched token');
+$bad=$s;$bad['id']='cs_test_other';check(!Fresh_Subscriptions::return_session_matches($bad,$row,425,98948,0),'return rejects another checkout session');
