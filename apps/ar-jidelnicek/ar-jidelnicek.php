@@ -16,6 +16,9 @@
  */
 defined('ABSPATH') || exit;
 define('AR_BUD_FIT_VERSION','0.3.0');
+define('AR_BUD_FIT_FILE',__FILE__);
+require_once __DIR__.'/includes/class-arj-updates.php';
+ARJ_BF_Updates::boot();
 final class AR_Bud_Fit {
     private const API='https://aiengine.freshcrackers.cz';
     private const CRON='arj_bud_fit_tick';
@@ -261,8 +264,9 @@ final class AR_Bud_Fit {
         $status='saved';
         if(!empty($_POST['test'])){
             // Read-only routing preview: no inference job, no personal data.
-            $r=self::request('POST','/v1/engine/route',['source'=>'ar-bud-fit','task_type'=>'general','quality'=>'economy','prompt'=>'Test dostupnosti směrování Buď FIT','max_output_tokens'=>100]);
-            $status=$r['ok']?'tested':'test_failed';
+            $sample=self::defaults();$sample['gender']='male';
+            $r=self::request('POST','/v1/engine/route',self::payload($sample,self::dates(),[]));
+            $status=$r['ok']&&!empty($r['data']['selected_route'])?'tested':'test_failed';
         }
         wp_safe_redirect(admin_url('options-general.php?page=arj-settings&bf='.$status));exit;
     }

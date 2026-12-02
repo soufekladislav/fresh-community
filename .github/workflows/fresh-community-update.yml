@@ -27,6 +27,8 @@ jobs:
         run: php tests/arc-people-directory-test.php
       - name: Premium entitlement regression tests
         run: php tests/arc-premium-test.php
+      - name: Buď FIT contract regression tests
+        run: php tests/ar-bud-fit-test.php
       - name: Mobile friends browser regression
         run: |
           CHROME="$(command -v google-chrome || command -v chromium)"
