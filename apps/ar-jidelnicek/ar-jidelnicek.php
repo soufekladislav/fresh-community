@@ -213,7 +213,7 @@ final class AR_Bud_Fit {
     }
     private static function process(int $uid): void {
         $row=self::row($uid);if(!$row)return;
-        if(!self::paid($uid)){self::update($uid,['status'=>'paused','next_run'=>time()+300]);return;}
+        if(!self::paid($uid)){self::update($uid,['next_run'=>time()+300]);return;}
         $prefs=array_replace(self::defaults(),self::decode($row->settings_json));
         if(empty($prefs['gender'])||empty($prefs['consent'])){self::update($uid,['next_run'=>time()+86400]);return;}
         if(!self::key()){self::update($uid,['status'=>'missing_key','next_run'=>time()+3600]);return;}
