@@ -84,6 +84,11 @@ final class Fresh_Subscriptions {
         add_action('rest_api_init',static function(){register_rest_route('fresh-subscriptions/v1','/stripe',['methods'=>'POST','permission_callback'=>'__return_true','callback'=>[self::class,'webhook']]);});
         add_shortcode('fresh_subscription',static fn()=>is_user_logged_in()?self::account(get_current_user_id(),self::product_id()):'<p>Pro správu členství se přihlas.</p>');
         add_action('woocommerce_account_dashboard',static function(){echo do_shortcode('[fresh_subscription]');});
+        // Mirrored orders already correspond to Stripe payments. Never let customers pay them again.
+        add_filter('woocommerce_valid_order_statuses_for_payment',static function($statuses,$order){return $order && $order->get_created_via()==='fresh-subscriptions'?[]:$statuses;},10,2);
+        add_filter('woocommerce_order_needs_payment',static function($needs,$order){return $order && $order->get_created_via()==='fresh-subscriptions'?false:$needs;},10,2);
+        add_filter('woocommerce_add_to_cart_validation',static function($valid,$pid){if((int)$pid===self::product_id()&&self::product_id()){wc_add_notice('Předplatné objednej na stránce Premium.','error');return false;}return $valid;},20,2);
+        add_action('woocommerce_check_cart_items',static function(){if(!function_exists('WC')||!WC()->cart)return;foreach(WC()->cart->get_cart() as $item)if((int)$item['product_id']===self::product_id()){wc_add_notice('Odeber z košíku předplatné a objednej jej na stránce Premium.','error');break;}});
         add_action('wp_enqueue_scripts',static function(){wp_register_style('fresh-subscriptions',plugin_dir_url(__FILE__).'assets/style.css',[],FRESH_SUBSCRIPTIONS_VERSION);});
     }
     public static function amount(int $monthly,int $months): int {return isset(self::INTERVALS[$months])?(int)round($monthly*$months*self::INTERVALS[$months]/100):0;}
@@ -94,7 +99,7 @@ final class Fresh_Subscriptions {
             &&$p->is_purchasable()&&self::monthly($pid)>0&&get_woocommerce_currency()==='CZK'
             &&(!wc_tax_enabled()||$p->get_tax_status()==='none')
             &&self::valid_key()&&str_starts_with(self::option('webhook'),'whsec_')
-            &&get_option('fs_enabled','no')==='yes'&&get_option('fs_webhook_verified_'.self::mode(),'no')==='yes'
+            &&get_option('fs_enabled','no')==='yes'&&(!self::mode()||get_option('fs_webhook_verified_0','no')==='yes')
             &&!function_exists('wcs_get_users_subscriptions')
             &&(!class_exists('ALF_Plugin')||get_option('arc_premium_legacy_verified','no')==='yes');
     }
@@ -126,7 +131,7 @@ final class Fresh_Subscriptions {
         if(!self::ready($pid))return '<p>Objednávky se připravují.</p>';
         wp_enqueue_style('fresh-subscriptions');
         if(!is_user_logged_in())return '<p>Pro objednání se <a href="'.esc_url(wp_login_url(self::url())).'">přihlas</a> nebo <a href="'.esc_url(wc_get_page_permalink('myaccount')).'">vytvoř účet</a>.</p>';
-        $monthly=self::monthly($pid);$h='<form class="fs-offer" method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="fs_checkout">'.wp_nonce_field('fs_checkout','_wpnonce',true,false);
+        $monthly=self::monthly($pid);$h='<form class="fs-offer" method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="fs_checkout"><input type="hidden" name="monthly" value="'.$monthly.'">'.wp_nonce_field('fs_checkout_'.$monthly,'_wpnonce',true,false);
         foreach(self::INTERVALS as $n=>$percent)$h.='<label class="fs-plan"><input type="radio" name="months" value="'.$n.'" '.checked($n,1,false).'><span><strong>'.($n===1?'1 měsíc':$n.' měsíců').'</strong><small>'.($n===1?'Standardní cena':'Zvýhodnění '.(100-$percent).' %').'</small></span><b>'.self::price(self::amount($monthly,$n)).'</b></label>';
         $terms=function_exists('wc_get_page_id')?get_permalink(wc_get_page_id('terms')):'';
         $h.='<label class="fs-consent"><input type="checkbox" name="consent" value="1" required> Souhlasím s platbou a automatickým obnovením vybraného období za zobrazenou cenu do zrušení. Zrušit lze kdykoli před další obnovou.';
@@ -134,7 +139,7 @@ final class Fresh_Subscriptions {
         return $h.'</label><button class="fs-button" type="submit">Objednat s povinností platby</button><small>Bezpečná platba na Stripe. Objednávku obdržíš ve svém WooCommerce účtu.</small></form>';
     }
     public static function checkout(): void {
-        $uid=get_current_user_id();$pid=self::product_id();check_admin_referer('fs_checkout');
+        $uid=get_current_user_id();$pid=self::product_id();$monthly=self::monthly($pid);check_admin_referer('fs_checkout_'.absint($_POST['monthly']??0));if(absint($_POST['monthly']??0)!==$monthly)wp_die('Cena se změnila. Otevři znovu nabídku Premium.');
         if(!$uid||!self::ready($pid)||empty($_POST['consent'])||(class_exists('ARC_Premium')&&(!ARC_Premium::sales_enabled()||ARC_Premium::has_membership($uid)))||(class_exists('ARC_Access')&&!ARC_Access::member($uid)))wp_die('Objednávka není dostupná.','',['response'=>403]);
         $months=absint($_POST['months']??0);$amount=self::amount(self::monthly($pid),$months);if(!$amount)wp_die('Neplatné období.');
         $key='user:'.$uid.':'.$pid.':'.self::mode();if(!self::lock($key))wp_die('Objednávku již zpracováváme.');
@@ -150,7 +155,7 @@ final class Fresh_Subscriptions {
             }
             if($row&&$row->session_id&&!$row->subscription_id&&in_array($row->status,['creating','checkout'],true)){
                 $session=self::api('GET','checkout/sessions/'.$row->session_id);
-                if(($session['status']??'')==='open')$url=(string)($session['url']??'');
+                if(($session['status']??'')==='open'){if($months!==(int)$row->months||$amount!==(int)$row->amount)throw new RuntimeException('existing_checkout_terms');$url=(string)($session['url']??'');}
                 elseif(($session['status']??'')==='complete')throw new RuntimeException('awaiting_webhook');
                 else{self::update((int)$row->id,['status'=>'expired']);$row=null;}
             }
@@ -158,6 +163,7 @@ final class Fresh_Subscriptions {
                 if($row&&$row->status==='creating'&&!$row->session_id){
                     // Replay exactly the original request within Stripe idempotency retention.
                     if(time()-(int)$row->created>20*3600)throw new RuntimeException('uncertain_checkout_contact_admin');
+                    if($months!==(int)$row->months||$amount!==(int)$row->amount)throw new RuntimeException('existing_checkout_terms');
                     $months=(int)$row->months;$amount=(int)$row->amount;
                 }else{
                     $token=bin2hex(random_bytes(24));$created=time();
@@ -256,7 +262,7 @@ final class Fresh_Subscriptions {
                 // Reserve invoice BEFORE creating the order. A crash in this window requires review, not a second order.
                 if(!function_exists('wc_create_order')||!get_userdata((int)$row->user_id))throw new RuntimeException('order_unavailable');
                 $product=wc_get_product((int)$row->product_id);if(!$product)throw new RuntimeException('product_missing');
-                $order=wc_create_order(['customer_id'=>(int)$row->user_id,'created_via'=>'fresh-subscriptions','status'=>'pending']);
+                $order=wc_create_order(['customer_id'=>(int)$row->user_id,'created_via'=>'fresh-subscriptions','status'=>self::mode()?'pending':'on-hold']);
                 if(is_wp_error($order)||!$order)throw new RuntimeException('order_creation_failed');
                 $order->update_meta_data('_fs_invoice_id',$id);$order->update_meta_data('_fs_subscription_id',$sub['id']);$order->update_meta_data('_fs_period_start',$start);$order->update_meta_data('_fs_period_end',$end);$order->update_meta_data('_fs_test',self::mode()?0:1);
                 $order->set_currency('CZK');$order->set_payment_method('fresh_subscriptions');$order->set_payment_method_title('Stripe Billing');
@@ -309,7 +315,7 @@ final class Fresh_Subscriptions {
             $operation=sanitize_key($_POST['operation']??'');
             if($operation==='cancel'){
                 self::with_member($r,static function()use($r){
-                    $sub=self::api('POST','subscriptions/'.$r->subscription_id,['cancel_at_period_end'=>'true'],'fresh-cancel-'.$r->token);
+                    $sub=self::api('POST','subscriptions/'.$r->subscription_id,['cancel_at_period_end'=>'true']);
                     self::sync_status($r,$sub);
                 });
             }elseif($operation==='portal'){
@@ -341,7 +347,7 @@ final class Fresh_Subscriptions {
                 update_option('fs_'.$mode.'_'.$name,$value,false);update_option('fs_webhook_verified_'.self::mode(),'no',false);
             }
         }
-        update_option('fs_enabled',!empty($_POST['enabled'])?'yes':'no',false);
+        update_option('fs_enabled',(($mode==='live'?1:0)===$old&&!empty($_POST['enabled']))?'yes':'no',false);
         if(!empty($_POST['test'])){
             try{self::api('GET','balance');update_option('fs_last_test','Stripe API OK',false);}catch(Throwable $e){self::log('test',$e);update_option('fs_last_test','Stripe API neodpovědělo úspěšně',false);}
         }
@@ -361,7 +367,7 @@ final class Fresh_Subscriptions {
         if(!class_exists('ARC_Premium'))echo '<p>Produkt ID <input type="number" name="product_id" value="'.$pid.'"></p>';
         else echo '<p>Produkt z Fresh Community Premium: #'.$pid.'</p>';
         echo '<p><label>Stripe API klíč (nepovinný, pokud funguje klíč z Woo Stripe) <input name="key" type="password" autocomplete="new-password" size="45"></label> '.(self::valid_key()?'Dostupný':'Chybí').'</p><p><label>Webhook signing secret <input name="webhook" type="password" autocomplete="new-password" size="45"></label> '.(self::option('webhook')?'Uložen':'Chybí').'</p><p><label><input type="checkbox" name="enabled" '.checked(get_option('fs_enabled','no'),'yes',false).'> Povolit nové objednávky v tomto režimu</label></p><button class="button button-primary">Uložit</button> <button class="button" name="test" value="1">Uložit a ověřit Stripe API</button></form>';
-        echo '<h2>Webhook a diagnostika</h2><p>Stripe Dashboard → Webhooks: <code>'.esc_html(rest_url('fresh-subscriptions/v1/stripe')).'</code></p><p>Události: invoice.paid, invoice.payment_failed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, charge.refunded, charge.dispute.created. Webhook musí být nastaven pro stejný režim a účet jako API klíč. V Stripe nakonfiguruj zákaznický portál pouze pro aktualizaci platební metody a správu plateb, bez změn tarifů.</p><p>Ověřený webhook: '.(get_option('fs_webhook_verified_'.self::mode())==='yes'?'Ano':'Ne').' · Prodej připraven: '.(self::ready($pid)?'Ano':'Ne').' · '.esc_html((string)get_option('fs_last_test','')).'</p>';
+        echo '<h2>Webhook a diagnostika</h2><p>Stripe Dashboard → Webhooks: <code>'.esc_html(rest_url('fresh-subscriptions/v1/stripe')).'</code></p><p>Události: invoice.paid, invoice.payment_failed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, charge.refunded, charge.dispute.created. Webhook musí být nastaven pro stejný režim a účet jako API klíč. V Stripe nakonfiguruj zákaznický portál pouze pro aktualizaci platební metody a správu plateb, bez změn tarifů. TEST objednávku lze zahájit před prvním webhookem; LIVE vyžaduje dříve úspěšně doručený TEST webhook.</p><p>Ověřený webhook: '.(get_option('fs_webhook_verified_'.self::mode())==='yes'?'Ano':'Ne').' · Prodej připraven: '.(self::ready($pid)?'Ano':'Ne').' · '.esc_html((string)get_option('fs_last_test','')).'</p>';
         $err=get_option('fs_last_error',[]);if($err)echo '<p>Poslední chyba: '.esc_html(wp_date('j. n. H:i:s',(int)$err['at']).' '.$err['where'].' '.$err['code']).'</p>';
         echo '<h2>Synchronizace úhrady</h2><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="fs_reconcile">';wp_nonce_field('fs_reconcile');echo '<input name="invoice" placeholder="in_..." required><button class="button">Načíst potvrzenou úhradu</button></form>';
         $rows=$wpdb->get_results($wpdb->prepare('SELECT * FROM '.self::table().' WHERE live=%d ORDER BY id DESC LIMIT 100',self::mode()));echo '<h2>Předplatitelé (posledních 100)</h2><table class="widefat striped"><thead><tr><th>Účet</th><th>Stav</th><th>Období</th><th>Cena</th><th>Zaplaceno do</th><th>Stripe ID</th></tr></thead><tbody>';

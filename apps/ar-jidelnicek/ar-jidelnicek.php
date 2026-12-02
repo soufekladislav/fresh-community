@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AR Jídelníček – Buď FIT
  * Description: Sedm dní inspirace na jídlo s Fresh AI Engine pro členy Premium.
- * Version: 0.3.0
+ * Version: 0.3.1
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Text Domain: ar-jidelnicek
@@ -15,7 +15,7 @@
  * Fresh Description: Buď FIT – týdenní inspirace
  */
 defined('ABSPATH') || exit;
-define('AR_BUD_FIT_VERSION','0.3.0');
+define('AR_BUD_FIT_VERSION','0.3.1');
 define('AR_BUD_FIT_FILE',__FILE__);
 require_once __DIR__.'/includes/class-arj-updates.php';
 ARJ_BF_Updates::boot();
@@ -69,6 +69,8 @@ final class AR_Bud_Fit {
             if(!wp_next_scheduled(self::CRON))wp_schedule_event(time()+15,'arj_bf_minute',self::CRON);
         },20);
         add_action(self::CRON,[self::class,'tick']);
+        add_action('arj_bf_wake',[self::class,'tick']);
+        add_action('arc_premium_membership_changed',static function($uid){self::update((int)$uid,['next_run'=>time()]);});
         add_action('admin_menu',[self::class,'menu'],40);
         add_action('admin_post_arj_bf_admin',[self::class,'admin_save']);
         add_action('admin_post_arj_bf_save',[self::class,'save']);
@@ -152,13 +154,19 @@ final class AR_Bud_Fit {
                 self::update($uid,['settings_json'=>self::json($prefs),'plan_json'=>self::json($plan),'revision'=>$revision,'next_run'=>time(),'status'=>'']);
             }
         }catch(Throwable $e){self::unlock($uid,$lock);wp_safe_redirect(add_query_arg('bf','invalid',self::url()));exit;}
-        self::unlock($uid,$lock);wp_safe_redirect(add_query_arg('bf','saved',self::url()));exit;
+        self::unlock($uid,$lock);
+        // Best effort, non-blocking WP-Cron wake-up; server cron remains authoritative.
+        if(!wp_next_scheduled('arj_bf_wake'))wp_schedule_single_event(time(),'arj_bf_wake');
+        if(function_exists('spawn_cron'))spawn_cron(time());
+        wp_safe_redirect(add_query_arg('bf','saved',self::url()));exit;
     }
     private static function request(string $method,string $path,?array $payload=null): array {
         $key=self::key();if(!$key)return ['ok'=>false,'code'=>0,'data'=>[]];
         $args=['method'=>$method,'timeout'=>12,'redirection'=>0,'headers'=>['Authorization'=>'Bearer '.$key,'Content-Type'=>'application/json','Accept'=>'application/json']];
         if($payload!==null)$args['body']=self::json($payload);
         $r=wp_safe_remote_request(self::API.$path,$args);
+        $diag=['at'=>time(),'method'=>$method,'path'=>$path,'http'=>is_wp_error($r)?0:(int)wp_remote_retrieve_response_code($r),'error'=>is_wp_error($r)?$r->get_error_code():''];
+        update_option('arj_bf_last_request',$diag,false);
         if(is_wp_error($r))return ['ok'=>false,'code'=>0,'data'=>[]];
         $code=(int)wp_remote_retrieve_response_code($r);$data=self::decode(wp_remote_retrieve_body($r));
         return ['ok'=>$code>=200&&$code<300,'code'=>$code,'data'=>$data];
@@ -195,6 +203,7 @@ final class AR_Bud_Fit {
         return $out;
     }
     public static function tick(): void {
+        update_option('arj_bf_last_tick',time(),false);
         global $wpdb;$started=microtime(true);
         $ids=$wpdb->get_col($wpdb->prepare('SELECT user_id FROM '.self::table().' WHERE next_run<=%d AND locked_until<%d ORDER BY next_run ASC LIMIT 12',time(),time()));
         foreach($ids as $id){if(microtime(true)-$started>22)break;$uid=(int)$id;$lock=self::lock($uid);if(!$lock)continue;
@@ -204,7 +213,7 @@ final class AR_Bud_Fit {
     }
     private static function process(int $uid): void {
         $row=self::row($uid);if(!$row)return;
-        if(!self::allowed($uid)){self::update($uid,['next_run'=>time()+3600]);return;}
+        if(!self::paid($uid)){self::update($uid,['status'=>'paused','next_run'=>time()+300]);return;}
         $prefs=array_replace(self::defaults(),self::decode($row->settings_json));
         if(empty($prefs['gender'])||empty($prefs['consent'])){self::update($uid,['next_run'=>time()+86400]);return;}
         if(!self::key()){self::update($uid,['status'=>'missing_key','next_run'=>time()+3600]);return;}
@@ -250,7 +259,8 @@ final class AR_Bud_Fit {
     }
     public static function routes(): void {
         register_rest_route('ar-bud-fit/v1','/status',['methods'=>'GET','permission_callback'=>static fn()=>self::allowed(get_current_user_id()),'callback'=>static function(){
-            $row=self::row(get_current_user_id());$res=new WP_REST_Response(['count'=>$row?count(array_intersect_key(self::decode($row->plan_json),array_flip(self::dates()))):0,'status'=>$row?(string)$row->status:'','revision'=>$row?(int)$row->revision:0]);
+            $row=self::row(get_current_user_id());$job=$row?self::decode($row->job_json):[];
+            $res=new WP_REST_Response(['count'=>$row?count(array_intersect_key(self::decode($row->plan_json),array_flip(self::dates()))):0,'status'=>$row?(string)$row->status:'','revision'=>$row?(int)$row->revision:0,'queued'=>!empty($job['id']),'last_tick'=>(int)get_option('arj_bf_last_tick',0),'paid'=>self::paid(get_current_user_id())]);
             $res->header('Cache-Control','private, no-store');return $res;
         }]);
     }
@@ -273,6 +283,9 @@ final class AR_Bud_Fit {
     public static function admin(): void {
         if(!current_user_can('manage_options'))return;
         echo '<div class="wrap"><h1>Buď FIT – Fresh AI Engine</h1><p>Server: <code>'.esc_html(self::API).'</code>. Klíč zůstává na serveru a není součástí žádného exportu do prohlížeče.</p>';
+        $diag=get_option('arj_bf_last_request',[]);$last=(int)get_option('arj_bf_last_tick',0);
+        echo '<h2>Diagnostika</h2><p>Poslední CRON: '.esc_html($last?wp_date('j. n. Y H:i:s',$last):'Dosud neběžel').'</p><p>Poslední AI požadavek: '.esc_html(!empty($diag['at'])?wp_date('j. n. H:i:s',(int)$diag['at']).' '.($diag['method']??'').' '.($diag['path']??'').' HTTP '.($diag['http']??0).' '.($diag['error']??''):'Dosud neodeslán').'</p>';
+        echo '<p>Ruční kontrola v terminálu: <code>wp cron event run arj_bud_fit_tick</code>. Žádné klíče ani výživové údaje zde nejsou zobrazeny.</p>';
         $status=sanitize_key($_GET['bf']??'');if($status)echo '<p>'.esc_html(['saved'=>'Nastavení uloženo.','tested'=>'Směrovací API odpovědělo. Otestuj ještě skutečný jídelníček.','test_failed'=>'Směrovací API neodpovědělo úspěšně; ověř klíč a rozhraní.'][$status]??'').'</p>';
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arj_bf_admin">';wp_nonce_field('arj_bf_admin');
         echo '<p>API klíč: '.(self::key()?'Nastaven':'Chybí').'</p>';
@@ -289,13 +302,14 @@ final class AR_Bud_Fit {
         wp_enqueue_style('arj-bud-fit',plugin_dir_url(__FILE__).'assets/app.css',[],AR_BUD_FIT_VERSION);
         wp_enqueue_script('arj-bud-fit',plugin_dir_url(__FILE__).'assets/app.js',[],AR_BUD_FIT_VERSION,true);
         $row=self::row(get_current_user_id());$prefs=array_replace(self::defaults(),$row?self::decode($row->settings_json):[]);$dates=self::dates();$plan=$row?array_intersect_key(self::decode($row->plan_json),array_flip($dates)):[];$configured=!empty($prefs['gender'])&&!empty($prefs['consent']);
-        $status=$row?(string)$row->status:'';$wait=$configured&&count($plan)<7&&!in_array($status,['uncertain','error','invalid','limit','missing_key'],true);
+        $status=$row?(string)$row->status:'';$wait=$configured&&self::paid(get_current_user_id())&&count($plan)<7&&!in_array($status,['uncertain','error','invalid','limit','missing_key'],true);
         $out='<section class="arj-bf" data-bf data-count="'.count($plan).'" data-wait="'.($wait?'1':'0').'" data-endpoint="'.esc_url(rest_url('ar-bud-fit/v1/status')).'" data-nonce="'.esc_attr(wp_create_nonce('wp_rest')).'"><header class="bf-hero"><span>ADRENALINE LIVE PREMIUM</span><h1>Buď FIT</h1><p>Sedm dní inspirace. Víc času na život.</p></header>';
         if(($_GET['bf']??'')==='busy')$out.='<p role="status">Právě zpracováváme jídelníček. Zkus změnu za chvíli.</p>';
         if(($_GET['bf']??'')==='invalid')$out.='<p role="alert">Zkontroluj nastavení a potvrzení.</p>';
         if($configured){
             $out.='<h2>Tvých příštích sedm dní</h2>';
-            if($wait)$out.='<p class="bf-status" role="status" data-bf-status>Jídelníček se připravuje. Stránka se po dokončení aktualizuje.</p>';
+            if(!self::paid(get_current_user_id()))$out.='<p class="bf-status">Pro automatické generování je nutné aktivní Premium. Správce si může Premium ručně udělit v detailu člena.</p>';
+            if($wait)$out.='<p class="bf-status" role="status" data-bf-status>Čekáme na spuštění fronty. Připraveno '.count($plan).' ze 7 dní. Stránka se automaticky aktualizuje.</p>';
             if(in_array($status,['uncertain','error','invalid','limit','missing_key'],true)){
                 $out.='<p class="bf-status" role="status">'.esc_html($status==='limit'?'Dnešní limit nových návrhů je vyčerpán. Zkus to zítra.':'Novou inspiraci se zatím nepodařilo připravit. Stávající dny zůstávají k dispozici.').'</p>';
                 if($status!=='limit')$out.='<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arj_bf_save"><input type="hidden" name="intent" value="retry">'.wp_nonce_field('arj_bf_save','_wpnonce',true,false).'<button type="submit">Zkusit znovu</button></form>';
