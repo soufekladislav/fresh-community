@@ -13,7 +13,7 @@ function get_post_type($i){return $i===99?'product':(in_array($i,[10,11,12,20],t
 function get_post_ancestors($i){return $i===12?[11,10]:($i===11?[10]:[]);}
 function get_pages($args){return [new WP_Post(11),new WP_Post(12)];}
 function get_userdata($id){return $id>0?(object)['ID'=>$id]:false;}
-function get_user_meta($id,$key,$single){return $id===14?'1':'';}
+function get_user_meta($id,$key,$single){if($key==='_arc_premium_override')return match($id){16=>['mode'=>'grant','until'=>time()+60],17=>['mode'=>'block'],18=>['mode'=>'grant','until'=>time()-60],default=>''};return $id===14?'1':'';}
 function user_can($id,$cap){return $id===15;}
 function get_current_user_id(){return $GLOBALS['viewer']??0;}
 function home_url($path){return 'https://example.test'.$path;}
@@ -25,7 +25,7 @@ function nocache_headers(){}
 class FakeItem {function __construct(private int $id){}function get_product_id(){return $this->id;}function get_variation_id(){return 0;}}
 class FakeSub {function __construct(private string $status,private int $end=0,private int $id=99){}function get_status(){return $this->status;}function get_time($key){return $this->end;}function get_items(){return [new FakeItem($this->id)];}}
 function wcs_get_users_subscriptions($uid){return match($uid){
-  1=>[new FakeSub('active')],2=>[new FakeSub('pending-cancel',time()+60)],3=>[new FakeSub('pending-cancel',time()-60)],4=>[new FakeSub('on-hold')],5=>[new FakeSub('cancelled')],6=>[new FakeSub('active',0,98)],7=>[new FakeSub('pending')],8=>[new FakeSub('expired')],9=>[new FakeSub('active',time()-60)],10=>[new FakeSub('pending-cancel')],13,14=>[new FakeSub('active')],default=>[]};}
+  1=>[new FakeSub('active')],2=>[new FakeSub('pending-cancel',time()+60)],3=>[new FakeSub('pending-cancel',time()-60)],4=>[new FakeSub('on-hold')],5=>[new FakeSub('cancelled')],6=>[new FakeSub('active',0,98)],7=>[new FakeSub('pending')],8=>[new FakeSub('expired')],9=>[new FakeSub('active',time()-60)],10=>[new FakeSub('pending-cancel')],13,14,17=>[new FakeSub('active')],default=>[]};}
 class FakeProduct {function is_type($t){return $t==='subscription';}function get_status(){return 'publish';}function is_purchasable(){return true;}function get_price(){return 150;}function is_virtual(){return true;}}
 class WC_Stripe_API{}
 class WC_Subscriptions_Product{
@@ -48,3 +48,5 @@ check(ARC_Premium::rest_guard(null,new WP_REST_Server(),new WP_REST_Request('/wp
 $r=ARC_Premium::exclude_rest(['post__in'=>[11,20]],null);
 check($r['post__in']===[20]&&in_array(12,$r['post__not_in'],true),'REST explicit include cannot bypass restriction');
 $viewer=1;check(ARC_Premium::rest_guard(null,new WP_REST_Server(),new WP_REST_Request('/wp/v2/pages/12'))===null,'paid user REST allowed');
+
+check(ARC_Premium::has_membership(16),'manual grant without payment');check(!ARC_Premium::has_membership(17),'manual block overrides paid access');check(!ARC_Premium::has_membership(18),'expired manual grant');

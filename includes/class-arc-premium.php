@@ -7,6 +7,9 @@ final class ARC_Premium {
     private static array $paid_cache=[];
     public static function boot(): void {
         add_action('admin_menu',[self::class,'menu'],31);
+        add_action('arc_member_panel_premium',[self::class,'member_panel']);
+        add_action('admin_post_arc_premium_override',[self::class,'save_override']);
+        add_shortcode('ar_premium_membership',[self::class,'membership_shortcode']);
         add_action('admin_post_arc_premium_save',[self::class,'save']);
         add_action('admin_enqueue_scripts',[self::class,'admin_assets']);
         add_action('template_redirect',[self::class,'protect'],0);
@@ -50,6 +53,7 @@ final class ARC_Premium {
     }
     public static function sale_ready(): bool {
         $p=self::product();
+        if(class_exists('Fresh_Subscriptions'))return Fresh_Subscriptions::ready(self::product_id());
         $stripe=(array)get_option('woocommerce_stripe_settings',[]);
         return self::monthly_product($p) && $p->get_status()==='publish' && $p->is_purchasable()
             && (float)$p->get_price()>0 && ($stripe['enabled']??'')==='yes'
@@ -64,8 +68,14 @@ final class ARC_Premium {
     public static function has_membership(int $uid): bool {
         if($uid<1 || !get_userdata($uid) || !ARC_Access::member($uid) || get_user_meta($uid,'_arc_community_suspended',true))return false;
         if(array_key_exists($uid,self::$paid_cache))return self::$paid_cache[$uid];
-        $paid=false;$id=self::product_id();
-        if($id && function_exists('wcs_get_users_subscriptions')){
+        $override=get_user_meta($uid,'_arc_premium_override',true);
+        if(is_array($override)){
+            if(($override['mode']??'')==='block')return self::$paid_cache[$uid]=false;
+            if(($override['mode']??'')==='grant' && (empty($override['until']) || (int)$override['until']>time()))return self::$paid_cache[$uid]=true;
+        }
+        $id=self::product_id();
+        $paid=class_exists('Fresh_Subscriptions')&&Fresh_Subscriptions::has_access($uid,$id);
+        if(!$paid && $id && function_exists('wcs_get_users_subscriptions')){
             foreach(wcs_get_users_subscriptions($uid) as $subscription){
                 if(!is_object($subscription) || !in_array($subscription->get_status(),['active','pending-cancel'],true))continue;
                 $end=(int)$subscription->get_time('end');
@@ -140,10 +150,48 @@ final class ARC_Premium {
     }
     public static function validate_purchase($valid,$product_id,$quantity): bool {
         if(!$valid || !self::enabled() || (int)$product_id!==self::product_id())return (bool)$valid;
+        if(class_exists('Fresh_Subscriptions')){wc_add_notice('Členství objednej přímo na stránce Premium.','error');return false;}
         if((int)$quantity!==1){wc_add_notice('Objednej pouze jedno členství Premium.','error');return false;}
         if(self::has_membership(get_current_user_id())){wc_add_notice('Premium již máš aktivní. Spravuj své předplatné v účtu.','error');return false;}
         if(!self::sale_ready()||!self::sales_enabled()){wc_add_notice('Měsíční předplatné zatím není připravené k objednání.','error');return false;}
         return true;
+    }
+    public static function member_panel(int $uid): void {
+        if(!current_user_can('manage_options')||!current_user_can('edit_user',$uid))return;
+        $override=get_user_meta($uid,'_arc_premium_override',true);$override=is_array($override)?$override:[];
+        echo '<h3>Premium – '.(self::has_membership($uid)?'Aktivní':'Neaktivní').'</h3>';
+        if(class_exists('Fresh_Subscriptions'))echo Fresh_Subscriptions::admin_summary($uid,self::product_id());
+        echo '<p>Ruční oprávnění nemění platby ani souhlas s automatickou obnovou.</p><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arc_premium_override"><input type="hidden" name="user_id" value="'.$uid.'">';
+        wp_nonce_field('arc_premium_override_'.$uid);
+        echo '<label>Režim <select name="mode">';
+        foreach(['auto'=>'Podle předplatného','grant'=>'Ručně povolit','block'=>'Ručně zablokovat'] as $k=>$label)echo '<option value="'.$k.'" '.selected($override['mode']??'auto',$k,false).'>'.esc_html($label).'</option>';
+        echo '</select></label> <label>Platnost ručního přístupu do <input type="date" name="until" value="'.esc_attr(!empty($override['until'])?wp_date('Y-m-d',(int)$override['until']-1):'').'"></label> <label>Důvod <input name="reason" maxlength="200" required></label> <button class="button button-primary">Uložit</button></form><p>Prázdné datum = bez omezení. Poslední změna: '.esc_html((string)($override['reason']??'')).'</p>';
+    }
+    public static function save_override(): void {
+        $uid=absint($_POST['user_id']??0);
+        if(!$uid||!get_userdata($uid)||!current_user_can('manage_options')||!current_user_can('edit_user',$uid))wp_die('Přístup zamítnut.','',['response'=>403]);
+        check_admin_referer('arc_premium_override_'.$uid);
+        $mode=sanitize_key($_POST['mode']??'');$reason=sanitize_text_field(wp_unslash($_POST['reason']??''));
+        if(!in_array($mode,['auto','grant','block'],true)||$reason==='')wp_die('Neplatné nastavení.');
+        $date=sanitize_text_field(wp_unslash($_POST['until']??''));$until=0;
+        if($mode==='grant'&&$date!==''){
+            $d=DateTimeImmutable::createFromFormat('!Y-m-d',$date,wp_timezone());
+            if(!$d||$d->format('Y-m-d')!==$date)wp_die('Neplatné datum.');
+            $until=$d->modify('+1 day')->getTimestamp();if($until<=time())wp_die('Datum již uplynulo.');
+        }
+        $old=get_user_meta($uid,'_arc_premium_override',true);
+        $record=['mode'=>$mode,'until'=>$until,'reason'=>$reason,'by'=>get_current_user_id(),'at'=>time()];
+        update_user_meta($uid,'_arc_premium_override',$record);
+        add_user_meta($uid,'_arc_premium_audit',['previous'=>$old,'new'=>$record]);
+        do_action('arc_premium_membership_changed',$uid);
+        wp_safe_redirect(ARC_Member_Panel::url($uid,'premium'));exit;
+    }
+    public static function membership_shortcode(): string {
+        if(!is_user_logged_in())return '<p>Pro správu Premium se přihlas.</p>';
+        self::private_response();$uid=get_current_user_id();
+        $h='<div class="arc-premium-membership"><strong>Premium: '.(self::has_membership($uid)?'aktivní':'neaktivní').'</strong>';
+        if(class_exists('Fresh_Subscriptions'))$h.=Fresh_Subscriptions::account($uid,self::product_id());
+        return $h.'</div>';
     }
     public static function menu(): void {
         if(ARC_Config::enabled('show_premium')||self::root_id())
@@ -172,7 +220,7 @@ final class ARC_Premium {
     public static function settings(): void {
         if(!current_user_can('manage_options'))wp_die('Nedostatečná oprávnění.');
         $p=self::product();$stripe=(array)get_option('woocommerce_stripe_settings',[]);
-        echo '<div class="wrap"><h1>Fresh Community – Premium</h1><p>Jeden produkt, jedno měsíční členství, všechny podstránky vybrané stránky Premium. Platby, automatické obnovy a zrušení spravuje WooCommerce Subscriptions.</p>';
+        echo '<div class="wrap"><h1>Fresh Community – Premium</h1><p>Jeden produkt, jedno měsíční členství, všechny podstránky vybrané stránky Premium. Platby a obnovy spravuje Fresh Subscriptions / Stripe Billing nebo existující WooCommerce Subscriptions.</p>';
         if(isset($_GET['updated']))echo '<div class="notice notice-success"><p>Nastavení uloženo.</p></div>';
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arc_premium_save">';
         wp_nonce_field('arc_premium_settings');
@@ -184,12 +232,12 @@ final class ARC_Premium {
             if($p)echo '<option value="'.(int)$p->get_id().'" selected>'.esc_html($p->get_name().' (#'.$p->get_id().')').'</option>';
             echo '</select>';
         }else echo '<input type="number" name="product_id" min="0" value="'.(int)self::product_id().'">';
-        echo '<p class="description">Použij jednoduché virtuální předplatné, interval 1 měsíc, cena 150 Kč, bez vstupního poplatku, bez zkušební doby a bez data vypršení. Cenu a podmínky upravuje WooCommerce.</p></td></tr><tr><th>Staré piloty</th><td><label><input type="checkbox" name="disable_pilots" value="1" checked> Vypnout bezplatný pilot jídelníčku a kalkulačky</label><p class="description">Nevymaže žádná data. Veřejný režim samotné kalkulačky tím není měněn.</p></td></tr></table>';
+        echo '<p class="description">Pro Fresh Subscriptions použij jednoduchý virtuální produkt, základní měsíční cena 150 Kč. Pro starý WCS režim použij produkt typu předplatné. Cenu a podmínky upravuje WooCommerce.</p></td></tr><tr><th>Staré piloty</th><td><label><input type="checkbox" name="disable_pilots" value="1" checked> Vypnout bezplatný pilot jídelníčku a kalkulačky</label><p class="description">Nevymaže žádná data. Veřejný režim samotné kalkulačky tím není měněn.</p></td></tr></table>';
         echo '<h2>Spuštění objednávek</h2><p><label><input type="checkbox" name="sales_enabled" value="1" '.checked(get_option('arc_premium_sales_enabled','no'),'yes',false).'> Zpřístupnit objednávky nového Premium členství</label></p>';
         if(class_exists('ALF_Plugin'))echo '<p><label><input type="checkbox" name="legacy_verified" value="1" '.checked(get_option('arc_premium_legacy_verified','no'),'yes',false).'> Ověřil/a jsem, že původní Adrenaline Live billing nevytváří druhé předplatné pro tento produkt.</label></p><p>Starý plugin může nadále zajišťovat dříve sjednané platby. Nepřepínej jeho webhooky bez kontroly.</p>';
         echo '<p class="description">Nejdřív zapni v testovacím režimu, ověř objednávku i obnovu, poté aktivuj živé platby. Do té doby mají existující předplatitelé svůj přístup.</p>';
         submit_button('Uložit Premium');echo '</form><h2>Kontrola připravenosti prodeje</h2><table class="widefat striped" style="max-width:760px"><tbody>';
-        foreach(['WooCommerce Subscriptions'=>function_exists('wcs_get_users_subscriptions'),'Virtuální měsíční produkt bez zkušební doby a vstupního poplatku'=>self::monthly_product($p),'Stripe zapnutý'=>class_exists('WC_Stripe_API')&&($stripe['enabled']??'')==='yes','Automatické obnovy nejsou vypnuté'=>get_option('woocommerce_subscriptions_turn_off_automatic_payments','no')!=='yes','Prodej připraven podle lokálních kontrol'=>self::sale_ready(),'Nové objednávky povoleny'=>self::sales_enabled()] as $label=>$ok)echo '<tr><th>'.esc_html($label).'</th><td>'.($ok?'Ano':'Ne').'</td></tr>';
+        foreach(['Fresh Subscriptions nebo WooCommerce Subscriptions'=>class_exists('Fresh_Subscriptions')||function_exists('wcs_get_users_subscriptions'),'Prodej připraven podle lokálních kontrol'=>self::sale_ready(),'Nové objednávky povoleny'=>self::sales_enabled()] as $label=>$ok)echo '<tr><th>'.esc_html($label).'</th><td>'.($ok?'Ano':'Ne').'</td></tr>';
         echo '</tbody></table><p>Režim Stripe: '.esc_html(($stripe['testmode']??'')==='yes'?'TEST':'LIVE / ověř v nastavení brány').'. Skutečnou platbu, automatickou obnovu, webhooky a zrušení je nutné otestovat na webu. V nastavení produktu omez počet aktivních předplatných na jedno.</p><p>V LiteSpeed Cache vyluč /premium/ a všechny podstránky; po instalaci vymaž starou cache. Samostatná REST/AJAX rozhraní aplikací musí používat <code>ARC_Premium::has_membership($uid)</code>.</p></div>';
     }
     public static function catalog(): array {
@@ -232,15 +280,18 @@ final class ARC_Premium {
         $out='<section class="arc-premium-hub arc-premium-v2">';
         if(!$paid&&!$preview){
             $out.='<div class="arc-premium-intro"><span>ADRENALINE LIVE PREMIUM</span><h1>Pojď se bavit. Pojď pomáhat.</h1><p>Tvoříme komunitu a užitečné služby pro aktivní život. Společně rozhodujeme, co vznikne příště.</p></div><div class="arc-premium-offer"><div><h2>Jedno členství. Všechny aplikace.</h2><p>Inspirace pro každý den, informace z hor a další možnosti podle potřeb komunity.</p>';
-            if($ready){
+            if($ready && class_exists('Fresh_Subscriptions')){
+                $out.=Fresh_Subscriptions::offer(self::product_id());
+            }elseif($ready){
                 $out.='<div class="arc-premium-price">'.wp_kses_post(wc_price((float)wc_get_price_to_display($p))).'<small> / měsíc</small></div><p>Automatické měsíční obnovení. Předplatné spravuješ ve svém účtu.</p><a class="arc-premium-link" href="'.esc_url($p->get_permalink()).'">Stát se členem Premium →</a>';
             }else $out.='<p class="arc-premium-muted">Předplatné právě připravujeme. Objednávka zatím není dostupná.</p>';
             return $out.'</div></div></section>';
         }
         $out.='<div class="arc-premium-intro"><span>ADRENALINE LIVE PREMIUM</span><h1>Více možností pro aktivní život</h1><p>Všechny aplikace na jednom místě.</p>';
         if($preview)$out.='<p class="arc-premium-preview">Náhled administrátora – placené členství není aktivní.</p>';
-        if($paid && function_exists('wc_get_account_endpoint_url'))$out.='<a class="arc-premium-manage" href="'.esc_url(wc_get_account_endpoint_url('subscriptions')).'">Spravovat předplatné →</a>';
-        $out.='</div><div class="arc-premium-grid">';
+        if($paid && class_exists('Fresh_Subscriptions'))$out.='</div>'.self::membership_shortcode().'<div class="arc-premium-grid">';
+        elseif($paid && function_exists('wc_get_account_endpoint_url'))$out.='<a class="arc-premium-manage" href="'.esc_url(wc_get_account_endpoint_url('subscriptions')).'">Spravovat předplatné →</a>';
+        if(!($paid && class_exists('Fresh_Subscriptions')))$out.='</div><div class="arc-premium-grid">';
         foreach($apps as $app){
             $available=($app['status']??'')==='available'&&!empty($app['url']);
             $out.='<article class="arc-premium-card">';

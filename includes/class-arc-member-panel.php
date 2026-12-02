@@ -8,7 +8,7 @@ final class ARC_Member_Panel {
     public static function render(int $uid): void {
         self::guard($uid);$u=get_userdata($uid);
         $tabs=['profile'=>'Profil a síť','content'=>'Obsah','orders'=>'Objednávky'];
-        foreach(['affiliate'=>'Affiliate','lifetime'=>'Lifetime','events'=>'Eventy'] as $k=>$label)if(has_action('arc_member_panel_'.$k))$tabs[$k]=$label;
+        foreach(['premium'=>'Premium','affiliate'=>'Affiliate','lifetime'=>'Lifetime','events'=>'Eventy'] as $k=>$label)if(has_action('arc_member_panel_'.$k))$tabs[$k]=$label;
         $tab=sanitize_key($_GET['member_tab']??'profile');if(!isset($tabs[$tab]))$tab='profile';
         echo '<p><a href="'.esc_url(admin_url('admin.php?page=arc-members')).'">← Všichni členové</a> | <a href="'.esc_url(get_edit_user_link($uid)).'">Nativní účet WordPress</a></p><h2>'.esc_html($u->display_name).' (#'.$uid.')</h2><p>'.esc_html($u->user_email).'</p><nav class="nav-tab-wrapper">';
         foreach($tabs as $k=>$label)echo '<a class="nav-tab '.($tab===$k?'nav-tab-active':'').'" href="'.esc_url(self::url($uid,$k)).'">'.esc_html($label).'</a>';echo '</nav>';

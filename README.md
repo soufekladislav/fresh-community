@@ -88,3 +88,6 @@ Instalace: aktualizace stávajícího pluginu, beze změny názvu adresáře. Ne
 - Před živým prodejem otestuj Stripe v test režimu: nákup, webhook, automatická obnova, neúspěšná obnova, zrušení a konec zaplaceného období. Vyžaduje kompatibilní WooCommerce Subscriptions; samotná brána Stripe nestačí.
 
 Nové objednávky Premium jsou ve výchozím stavu vypnuté. Správce je zapne v Fresh Community → Premium pro testovací/živý režim až po ověření plateb a dostupnosti služeb. Při aktivním legacy ALF je nutné potvrdit, že nedojde k dvojímu vytvoření předplatného. Stávající členství zůstávají čitelná a žádný jejich billing se nemění.
+
+## 0.2.26
+Fresh Subscriptions integrace, ruční Premium v detailu člena, sloupec Premium, shortcode `[ar_premium_membership]`. Ruční změna nemění fakturaci.

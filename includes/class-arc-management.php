@@ -35,10 +35,10 @@ final class ARC_Management {
         $args=['number'=>30,'paged'=>$page,'orderby'=>'ID','order'=>'DESC'];
         if($q!=='')$args['search']='*'.$q.'*';
         $users=new WP_User_Query($args);
-        echo '<table class="widefat striped" style="max-width:1250px"><thead><tr><th>WP ID</th><th>Člen</th><th>E-mail (jen admin)</th><th>Viditelnost</th><th>Stav</th><th>App / Zařízení</th><th>Rychlá správa</th></tr></thead><tbody>';
+        echo '<table class="widefat striped" style="max-width:1250px"><thead><tr><th>WP ID</th><th>Člen</th><th>E-mail (jen admin)</th><th>Viditelnost</th><th>Stav</th><th>Premium</th><th>App / Zařízení</th><th>Rychlá správa</th></tr></thead><tbody>';
         foreach($users->get_results() as $u){
             $id=(int)$u->ID;
-            echo '<tr><td>'.(int)$id.'</td><td>'.'<a href="'.esc_url(ARC_Member_Panel::url($id)).'">'.esc_html($u->display_name).'</a></td><td>'.esc_html($u->user_email).'</td><td>'.esc_html(ARC_Profile::visibility($id)).'</td><td>'.(get_user_meta($id,'_arc_community_suspended',true)?'Pozastaven':'Aktivní').'</td><td>'.(class_exists('ARC_PWA_Devices')?ARC_PWA_Devices::admin_cell($id):'Nezjištěno').'</td><td><details class="arc-admin-member" id="arc-admin-member-'.$id.'"><summary class="button">Rozbalit správu</summary>';
+            echo '<tr><td>'.(int)$id.'</td><td>'.'<a href="'.esc_url(ARC_Member_Panel::url($id)).'">'.esc_html($u->display_name).'</a></td><td>'.esc_html($u->user_email).'</td><td>'.esc_html(ARC_Profile::visibility($id)).'</td><td>'.(get_user_meta($id,'_arc_community_suspended',true)?'Pozastaven':'Aktivní').'</td><td><a href="'.esc_url(ARC_Member_Panel::url($id,'premium')).'">'.(ARC_Premium::has_membership($id)?'Ano':'Ne').'</a></td><td>'.(class_exists('ARC_PWA_Devices')?ARC_PWA_Devices::admin_cell($id):'Nezjištěno').'</td><td><details class="arc-admin-member" id="arc-admin-member-'.$id.'"><summary class="button">Rozbalit správu</summary>';
             echo self::member_quick_form($id);
             echo '</details></td></tr>';
         }
