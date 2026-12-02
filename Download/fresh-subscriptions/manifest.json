@@ -1,7 +1,7 @@
 {
   "slug": "fresh-subscriptions",
-  "version": "0.1.0",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-subscriptions/fresh-subscriptions-0.1.0.zip",
-  "sha256": "c74056383f241477e72bc78fab1c2312653fee92ee28a743b3be88f1087fa419",
-  "changelog": "Stripe Billing a objednávky WooCommerce"
+  "version": "0.1.1",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-subscriptions/fresh-subscriptions-0.1.1.zip",
+  "sha256": "ba86a8db052825a955678c650f4c878e6a06955c11c47b5cbb434c345f95e517",
+  "changelog": "Ověření návratu ze Stripe, dokončené LIVE objednávky a kompaktní přehled"
 }

@@ -1,7 +1,7 @@
 {
   "slug": "fresh-community",
-  "version": "0.2.26",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.26.zip",
-  "sha256": "86373457ecefd8256a482550dcdd3c148c4139c218f1c11a64716e0391d706c9",
-  "changelog": "Fresh Subscriptions a ruční Premium oprávnění 0.2.26"
+  "version": "0.2.27",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.27.zip",
+  "sha256": "b5fc98aa281c2d9b23ac206006e7a96682601631df50271a5063830196ff91d6",
+  "changelog": "Přehled aplikací před správou Premium a návrat ze Stripe 0.2.27"
 }
