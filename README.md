@@ -91,3 +91,6 @@ Nové objednávky Premium jsou ve výchozím stavu vypnuté. Správce je zapne v
 
 ## 0.2.26
 Fresh Subscriptions integrace, ruční Premium v detailu člena, sloupec Premium, shortcode `[ar_premium_membership]`. Ruční změna nemění fakturaci.
+
+## 0.2.28
+Adrenaline Race: marketingová nabídka neaktivního Premium včetně veřejných cen, představení aplikací, odkazu na bezplatný účet a landing page /proc-adrenaline-live-premium/. Aktivní členská část, Stripe a ochrana podstránek se nemění. Neregistrovaný návštěvník si nejdříve vytváří účet stávajícím mechanismem WooCommerce. Ceny v pluginu vycházejí z produktu; plánované aplikace nejsou vydávány za dostupné.

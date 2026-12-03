@@ -273,6 +273,41 @@ final class ARC_Premium {
             'provider'=>'woocommerce_subscriptions_or_legacy_read_only','apps'=>$apps,
             'message'=>'Jedno členství pro všechny aplikace Premium.'];
     }
+    /** Marketing only: no changes to payment initiation, permissions or member dashboard. */
+    private static function marketing(array $apps,$product,bool $ready,int $uid): string {
+        $account=function_exists('wc_get_page_permalink')?wc_get_page_permalink('myaccount'):wp_login_url();
+        $monthly=$product && $product->get_status()==='publish'?(float)$product->get_price():0;
+        $h='<div class="arc-premium-market"><header class="arc-market-hero"><div><span class="arc-market-kicker">ADRENALINE LIVE PREMIUM</span><h1>Pojď se bavit. Pojď pomáhat.</h1><p>Každý den něco užitečného pro aktivní život. V mobilu, na horách i doma. Společně tvoříme nástroje, které dávají smysl.</p>';
+        if($monthly>0)$h.='<p class="arc-market-price">Od <strong>'.wp_kses_post(wc_price($monthly)).'</strong> za měsíc</p>';
+        $h.='<div class="arc-market-actions"><a class="arc-premium-link" href="#arc-premium-order">Vybrat členství</a><a class="arc-market-secondary" href="'.esc_url(home_url('/proc-adrenaline-live-premium/')).'">Proč Premium?</a></div></div><img src="'.esc_url(home_url('/wp-content/uploads/2025/05/food-fitness-68275c4f63e02.jpg')).'" alt="" loading="eager" decoding="async"></header>';
+        $h.='<section class="arc-market-apps"><h2>Co tě čeká v Premium?</h2><p>Užitečné aplikace pro každý den, nejen pro sportovce.</p><div class="arc-premium-grid">';
+        $copy=['ar-jidelnicek'=>'Nápady na zdravé jídlo na sedm dní dopředu. Podle tvého režimu a chutí, bez vykazování každého sousta.','ar-hory'=>'Každodenní zprávy z hor a přehled lyžařských areálů. Zjisti, kam vyrazit za zimními zážitky.','ar-kalkulacka'=>'Orientační přehled energetické potřeby těla. Základní kalkulačku můžeš využít i bez Premium.'];
+        foreach($apps as $app){
+            $key=(string)($app['key']??'');$available=($app['status']??'')==='available'&&!empty($app['url']);
+            $h.='<article class="arc-premium-card">';
+            if(!empty($app['image']))$h.='<img class="arc-premium-image" src="'.esc_url($app['image']).'" alt="" loading="lazy" decoding="async">';
+            else $h.='<div class="arc-market-art" aria-hidden="true">'.($key==='ar-kalkulacka'?'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="14" y="6" width="36" height="52" rx="6"/><path d="M22 15h20v10H22zM23 34h6m-3-3v6m12-3h6M23 46h6m9-3 6 6m0-6-6 6"/></svg>':'<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m4 53 20-30 8 12L43 13l17 40zM19 30l5 6 5-6M37 24l6 6 5-6"/></svg>').'</div>';
+            $h.='<div class="arc-premium-card-body"><small>'.($available?($key==='ar-kalkulacka'?'K DISPOZICI I ZDARMA':'K DISPOZICI'):'PŘIPRAVUJEME').'</small><h3>'.esc_html((string)($app['label']??'')).'</h3><p>'.esc_html($copy[$key]??(string)($app['description']??'')).'</p></div></article>';
+        }
+        $h.='</div></section><div class="arc-market-promise"><article><span>01 / SPOLEČNĚ TVOŘÍME</span><h3>Každý měsíc něco nového</h3><p>Chceme přidávat nové aplikace každý měsíc. Mapy aquaparků, zoo nebo něco úplně jiného? Napiš nám svůj nápad přes Zpětnou vazbu. O dalším vývoji rozhodujeme společně.</p></article><article><span>02 / POŘÁD PO RUCE</span><h3>Adrenaline Live v mobilu</h3><p>Čerstvé informace, přátelé, události a inspirace na jednom místě. Nejde o výkony, ale o zážitky a vztahy.</p><a href="'.esc_url(home_url('/proc-adrenaline-live/')).'">Poznat Adrenaline Live →</a></article></div>';
+        $h.='<section id="arc-premium-order" class="arc-premium-offer arc-market-order"><div><span class="arc-market-kicker">VYBER SI SVÉ ČLENSTVÍ</span><h2>Jedno členství. Všechny prémiové aplikace.</h2><p>Vyber si období. Automatickou obnovu můžeš zrušit; přístup ti zůstane do konce zaplaceného období.</p>';
+        if(!$uid && $monthly>0 && class_exists('Fresh_Subscriptions')){
+            $minor=(int)round($monthly*100);
+            $h.='<div class="arc-market-plans">';
+            foreach([1=>['1 měsíc','Standardní cena'],6=>['6 měsíců','Zvýhodnění 15 %'],12=>['12 měsíců','Zvýhodnění 30 %']] as $months=>$plan){
+                $h.='<div><strong>'.esc_html($plan[0]).'</strong><small>'.esc_html($plan[1]).'</small><b>'.wp_kses_post(wc_price(Fresh_Subscriptions::amount($minor,$months)/100)).'</b></div>';
+            }
+            $h.='</div>';
+        }
+        if($ready && class_exists('Fresh_Subscriptions')){
+            if($uid)$h.=Fresh_Subscriptions::offer(self::product_id());
+            else $h.='<p>Účet je zdarma. Po vytvoření účtu se vrať do Premium a dokonči výběr předplatného.</p><div class="arc-market-actions"><a class="arc-premium-link" href="'.esc_url($account).'">Vytvořit účet zdarma</a><a class="arc-market-secondary" href="'.esc_url(wp_login_url(self::root_url())).'">Už mám účet – přihlásit se</a></div>';
+        }elseif($ready && $product){
+            $h.='<p>Automatická měsíční obnova.</p><a class="arc-premium-link" href="'.esc_url($product->get_permalink()).'">Vybrat Premium →</a>';
+        }else $h.='<p class="arc-premium-muted">Objednávky zatím nejsou dostupné. Do komunity se můžeš přidat i bez předplatného.</p>';
+        $h.='</div></section><section class="arc-market-free"><div><h2>Chceš se nejdřív rozkoukat?</h2><p>Adrenaline Live je komunita zdarma. Sdílej zážitky, najdi parťáky a buď u toho, co tvoříme. Premium je dobrovolné rozšíření.</p></div><a class="arc-market-secondary" href="'.esc_url($uid?home_url('/app/'):$account).'">'.($uid?'Otevřít komunitu':'Přidat se zdarma').'</a></section></div>';
+        return $h;
+    }
     public static function render(): string {
         wp_enqueue_style('arc-premium',ARC_URL.'assets/premium.css',[],ARC_VERSION);
         $uid=get_current_user_id();$paid=self::has_membership($uid);$preview=!$paid && $uid && user_can($uid,'manage_options');
@@ -283,6 +318,7 @@ final class ARC_Premium {
             if($panel!=='')return $out.$panel.'</section>';
         }
         if(!$paid&&!$preview){
+            if(ARC_Config::legacy_site())return $out.self::marketing($apps,$p,$ready,$uid).'</section>';
             $out.='<div class="arc-premium-intro"><span>ADRENALINE LIVE PREMIUM</span><h1>Pojď se bavit. Pojď pomáhat.</h1><p>Tvoříme komunitu a užitečné služby pro aktivní život. Společně rozhodujeme, co vznikne příště.</p></div><div class="arc-premium-offer"><div><h2>Jedno členství. Všechny aplikace.</h2><p>Inspirace pro každý den, informace z hor a další možnosti podle potřeb komunity.</p>';
             if($ready && class_exists('Fresh_Subscriptions')){
                 $out.=Fresh_Subscriptions::offer(self::product_id());

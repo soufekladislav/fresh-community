@@ -23,3 +23,41 @@
 .arc-premium-v2 .arc-premium-price small{font-size:16px;font-weight:500;color:#666}
 @media(max-width:850px){.arc-premium-v2 .arc-premium-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.arc-premium-v2 .arc-premium-grid{grid-template-columns:minmax(0,1fr)}.arc-premium-hub.arc-premium-v2{padding:16px 8px 105px}}
+
+/* Public Adrenaline Premium offer; never affect the active-member dashboard. */
+.arc-premium-v2 .arc-premium-market{display:grid;gap:28px}
+.arc-premium-v2 .arc-market-hero{position:relative;display:grid;grid-template-columns:1.15fr .85fr;align-items:center;overflow:hidden;border-radius:26px;background:#282828;color:#fff;min-height:320px}
+.arc-premium-v2 .arc-market-hero>div{padding:clamp(22px,4vw,42px);position:relative;z-index:1}
+.arc-premium-v2 .arc-market-hero>img{width:100%;height:100%;min-height:320px;object-fit:cover;display:block;margin:0;border-radius:0}
+.arc-premium-v2 .arc-market-kicker{display:block;color:#9DBF27;font-weight:800;font-size:12px;letter-spacing:.05em}
+.arc-premium-v2 .arc-market-hero h1{font-size:clamp(30px,4.2vw,48px);font-weight:800;line-height:1.12;color:#fff!important;margin:14px 0}
+.arc-premium-v2 .arc-market-hero p{color:#fff!important;font-size:15px;line-height:1.65;margin:10px 0}
+.arc-premium-v2 .arc-market-price strong{font-size:26px;color:#c7e66b}
+.arc-premium-v2 .arc-market-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.arc-premium-v2 .arc-market-secondary{display:inline-flex!important;justify-content:center;align-items:center;border:1px solid #cdd7b8;border-radius:999px;padding:12px 18px;font:700 13px/1.45 Poppins,sans-serif!important;color:#343434!important;background:#f1f5e8;text-decoration:none!important;text-align:center;max-width:100%;white-space:normal!important}
+.arc-premium-v2 .arc-market-secondary:hover{background:#dce9b9;color:#242424!important}
+.arc-premium-v2 .arc-premium-market h2{font-size:clamp(23px,3vw,32px);line-height:1.2;color:#343434;margin:0 0 10px;font-weight:700}
+.arc-premium-v2 .arc-market-apps>p,.arc-premium-v2 .arc-market-free p{font-size:14px;color:#555;line-height:1.65;margin:0 0 16px}
+.arc-premium-v2 .arc-market-apps h3{margin:0;font-size:20px;line-height:1.3;color:#343434}
+.arc-premium-v2 .arc-market-art{display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(135deg,#edf4df,#d2e3a8);color:#516719}
+.arc-premium-v2 .arc-market-art svg{width:72px;height:72px}
+.arc-premium-v2 .arc-market-promise{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.arc-premium-v2 .arc-market-promise article{padding:24px;border-radius:22px;background:#f4f6ef}
+.arc-premium-v2 .arc-market-promise article:nth-child(2){background:#343434;color:white}
+.arc-premium-v2 .arc-market-promise article:nth-child(2) h3,.arc-premium-v2 .arc-market-promise article:nth-child(2) p{color:#fff!important}
+.arc-premium-v2 .arc-market-promise article:nth-child(2) a{color:#c7e66b!important}
+.arc-premium-v2 .arc-market-promise span{font-size:11px;font-weight:800;color:#627822;letter-spacing:.06em}
+.arc-premium-v2 .arc-market-promise article:nth-child(2) span{color:#c7e66b}
+.arc-premium-v2 .arc-market-promise h3{font-size:23px;margin:12px 0;color:#343434}
+.arc-premium-v2 .arc-market-promise p{font-size:14px;line-height:1.65;margin:0 0 8px}
+.arc-premium-v2 .arc-market-order{width:100%;max-width:680px;scroll-margin-top:135px}
+.arc-premium-v2 .arc-market-order .arc-market-kicker{color:#627822;margin-bottom:12px}
+.arc-premium-v2 .arc-market-plans{display:grid;gap:10px;margin:18px 0}
+.arc-premium-v2 .arc-market-plans>div{display:grid;grid-template-columns:1fr auto;align-items:center;padding:13px;border:1px solid #e3e7df;border-radius:14px;background:#f8faf5}
+.arc-premium-v2 .arc-market-plans small{grid-column:1;grid-row:2;color:#666;font-size:12px}
+.arc-premium-v2 .arc-market-plans b{grid-column:2;grid-row:1/span 2;white-space:nowrap;margin-left:10px}
+.arc-premium-v2 .arc-market-free{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px;border:1px solid #dfe5d6;border-radius:22px;background:#f6f7f3}
+.arc-premium-v2 .arc-market-free p{margin:0}
+.arc-premium-v2 .arc-market-free>a{flex-shrink:0}
+@media(max-width:760px){.arc-premium-v2 .arc-market-hero{grid-template-columns:1fr;min-height:0}.arc-premium-v2 .arc-market-hero>img{height:180px;min-height:0;order:-1}.arc-premium-v2 .arc-market-promise{grid-template-columns:1fr}.arc-premium-v2 .arc-market-free{flex-direction:column;align-items:stretch}.arc-premium-v2 .arc-premium-market{gap:20px}}
+@media(max-width:480px){.arc-premium-v2 .arc-market-actions>a{width:100%}.arc-premium-v2 .arc-market-order{padding:18px}.arc-premium-v2 .arc-market-free{padding:18px}}
