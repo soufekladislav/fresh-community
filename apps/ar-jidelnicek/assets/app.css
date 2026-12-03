@@ -32,3 +32,27 @@
 .arj-bf .bf-day-content{padding:0 14px 14px}.arj-bf .bf-balance{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:9px 12px;background:#f4f4f2;border-radius:10px;font-size:12px;margin:0 0 8px}.arj-bf .bf-balance strong{font-variant-numeric:tabular-nums}.arj-bf .bf-balance small{grid-column:1/-1;color:#666;font-size:10px}
 .arj-bf .bf-meals{display:grid;gap:6px}.arj-bf .bf-meal{padding:10px 12px;border:1px solid #e8ebe4;border-radius:12px;background:#fafbf8}.arj-bf .bf-meal-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.arj-bf .bf-meal-top small{font-size:11px;color:#62751e}.arj-bf .bf-meal-energy{font-size:12px;font-variant-numeric:tabular-nums;color:#343434;background:#fff;border:1px solid #e4e9db;border-radius:20px;padding:3px 8px;white-space:nowrap}.arj-bf .bf-meal h3{margin:3px 0;font-size:15px;line-height:1.4}.arj-bf .bf-meal p{font-size:12px;line-height:1.5;margin:3px 0}.arj-bf .bf-summary{margin:8px 0;font-size:12px;padding:9px 11px}.arj-bf .bf-day-actions{display:flex;align-items:end;gap:9px;flex-wrap:wrap;border-top:1px solid #eee;padding-top:8px}.arj-bf .bf-day-change{flex:1;align-items:end;gap:6px;border:0;padding:0;margin:0;min-width:215px}.arj-bf .bf-day-change label{font-size:11px;min-width:125px}.arj-bf .bf-day-change select{font-size:12px!important;padding:7px 8px!important;margin:4px 0 0!important}.arj-bf .bf-day-change button,.arj-bf .bf-regen button{font-size:12px!important;padding:8px 12px!important;margin:0!important}.arj-bf .bf-regen{margin:0}.arj-bf .bf-regen button{background:#eef4df!important;border-color:#cddba8!important}.arj-bf button:disabled{opacity:.5;cursor:not-allowed}.arj-bf .bf-day-pending{font-size:12px;background:#f1f5e8;padding:8px 10px;border-radius:9px;margin:0 0 8px}
 @media(max-width:480px){.arj-bf .bf-day>summary{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px}.arj-bf .bf-date{grid-column:1;grid-row:1}.arj-bf .bf-day>summary::after{grid-column:2;grid-row:1}.arj-bf .bf-day-metrics{grid-column:1/-1;grid-row:2;text-align:left;grid-template-columns:1fr 1fr}.arj-bf .bf-day-content{padding:0 10px 10px}.arj-bf .bf-day-actions{align-items:stretch}.arj-bf .bf-regen{width:100%}.arj-bf .bf-regen button{width:100%!important}}
+
+/* 0.3.4 — flat typography-first layout; no nested cards or metric boxes. */
+.arj-bf .bf-hero{min-height:144px;margin-bottom:12px;padding:20px;border-radius:16px}
+.arj-bf .bf-week-heading{margin:8px 0 2px}.arj-bf .bf-week-heading>span{padding:0;background:none;border-radius:0;color:#666;font-weight:500}
+.arj-bf .bf-energy-note{margin:3px 0 10px;font-size:11px}
+.arj-bf details.bf-day,.arj-bf details.bf-settings{border:0;border-bottom:1px solid #e8e8e8;border-radius:0;box-shadow:none;background:transparent;margin:0}
+.arj-bf .bf-day>summary,.arj-bf .bf-settings>summary{padding:11px 0;gap:12px}
+.arj-bf .bf-day[open]>summary{color:#343434}.arj-bf .bf-day-metrics{gap:16px}
+.arj-bf .bf-day-metrics span,.arj-bf .bf-day-metrics span:last-child{padding:0;background:none;border-radius:0}
+.arj-bf .bf-day-metrics small{font-size:10px!important}.arj-bf .bf-day-metrics b{font-size:13px!important}
+.arj-bf .bf-day-content,.arj-bf .bf-settings>form{padding:0 0 12px}
+.arj-bf .bf-balance{padding:2px 0 8px;margin:0;background:none;border-radius:0;font-size:12px;color:#666}
+.arj-bf .bf-balance strong{color:#343434}
+.arj-bf .bf-meals{display:block}
+.arj-bf .bf-meal{border:0;border-radius:0;background:none;padding:8px 0}
+.arj-bf .bf-meal-top small{font-size:11px;color:#647925}
+.arj-bf .bf-meal-energy{padding:0;background:none;border:0;border-radius:0;font-size:12px}
+.arj-bf .bf-meal h3{margin:2px 0 3px;font-size:15px}
+.arj-bf .bf-meal p{margin:2px 0;font-size:13px}
+.arj-bf .bf-summary,.arj-bf .bf-status,.arj-bf .bf-day-pending{padding:5px 0;background:none;border-radius:0;color:#666}
+.arj-bf .bf-day-actions{border:0;padding:6px 0 0;gap:12px}
+.arj-bf .bf-regen button{background:transparent!important;border:0!important;color:#647925!important;padding:8px 0!important;text-decoration:underline}
+.arj-bf .bf-optional{border:0;border-top:1px solid #eee}
+@media(max-width:480px){.arj-bf .bf-day>summary{padding:10px 0;gap:4px 8px}.arj-bf .bf-day-metrics{display:flex;gap:18px;flex-wrap:wrap}.arj-bf .bf-day-metrics span{display:flex;align-items:baseline;gap:5px}.arj-bf .bf-day-metrics small{font-size:10px!important}.arj-bf .bf-day-metrics b{font-size:12px!important}.arj-bf .bf-regen button{width:auto!important}.arj-bf .bf-day-content{padding:0 0 10px}}

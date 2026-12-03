@@ -100,3 +100,6 @@ Generování využívá standardní POST /v1/engine/run pouze z WP-CLI CRONu (PH
 
 ### Buď FIT 0.3.3
 Přegenerování jednoho dne v CLI CRONu, původní plán zůstává až do úspěchu. Nový sloupec regen_date se přidá přes dbDelta bez mazání dat. Stejný limit 4 požadavků/den; nejistý timeout vyžaduje ruční potvrzení. Energetická bilance používá uživatelem zadaný celkový denní výdej podle typu dne (běžný jako označená reference), ne smyšlené měření. Úprava pouze energetických referencí zachová jídla. Kompaktní accordion a kcal u každého jídla, bez změny AI Engine.
+
+### Buď FIT 0.3.4
+Výchozí celkový denní výdej: zaokrouhlené NNR 2023 Appendix 4 Table 6 (25–50 let, PAL 1.4/1.6/1.8), muž 2350/2700/3050 kcal, žena 1900/2150/2450 kcal. https://pub.norden.org/nord2023-003/appendix.html . Vlastní hodnoty jsou volitelné pro každý typ dne a přepisují pouze jeho referenci. AI dostane hodnotu i zdroj; populační reference není osobní cíl pro hubnutí. Příjem v UI je součet jednotlivých jídel. Zjednodušený plochý layout, bez vnořených karet. Uložené plány ani nastavení se nemažou, AI Engine a CRON zůstávají beze změny.
