@@ -56,3 +56,5 @@
 .arj-bf .bf-regen button{background:transparent!important;border:0!important;color:#647925!important;padding:8px 0!important;text-decoration:underline}
 .arj-bf .bf-optional{border:0;border-top:1px solid #eee}
 @media(max-width:480px){.arj-bf .bf-day>summary{padding:10px 0;gap:4px 8px}.arj-bf .bf-day-metrics{display:flex;gap:18px;flex-wrap:wrap}.arj-bf .bf-day-metrics span{display:flex;align-items:baseline;gap:5px}.arj-bf .bf-day-metrics small{font-size:10px!important}.arj-bf .bf-day-metrics b{font-size:12px!important}.arj-bf .bf-regen button{width:auto!important}.arj-bf .bf-day-content{padding:0 0 10px}}
+
+.arj-bf .bf-day-metrics .bf-energy-arrow{display:inline!important;padding:0!important;margin-left:2px;background:none!important;border:0!important;color:#666;font-size:15px;font-weight:600;line-height:1}.arj-bf .bf-day-pending{font-size:11px;margin:0;padding:2px 0;color:#666}
