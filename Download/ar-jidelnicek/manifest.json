@@ -1,7 +1,7 @@
 {
   "slug": "ar-jidelnicek",
-  "version": "0.3.3",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/ar-jidelnicek-0.3.3.zip",
-  "sha256": "2a69c72cfe2c6ed4f7c6467eeb3c03c61ee8645259d7c8991a29d1d0b1bc55de",
-  "changelog": "Buď FIT: přegenerování dne, denní energetická bilance a kompaktní přehled"
+  "version": "0.3.4",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/ar-jidelnicek-0.3.4.zip",
+  "sha256": "d0edbd3a0c6b8b9655b8e00c9a6cc8def91c975e61c10bbca43b3e2213b5162a",
+  "changelog": "Buď FIT: automatický referenční výdej a jednoduchý přehled bez vnořených karet"
 }
