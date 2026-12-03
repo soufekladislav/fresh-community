@@ -2,6 +2,6 @@
   "slug": "fresh-subscriptions",
   "version": "0.1.1",
   "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-subscriptions/fresh-subscriptions-0.1.1.zip",
-  "sha256": "ba86a8db052825a955678c650f4c878e6a06955c11c47b5cbb434c345f95e517",
+  "sha256": "21e4022995b09ea81fe37f5d67ae59af768b269058f6a878fb38f85b36e4e26d",
   "changelog": "Ověření návratu ze Stripe, dokončené LIVE objednávky a kompaktní přehled"
 }
