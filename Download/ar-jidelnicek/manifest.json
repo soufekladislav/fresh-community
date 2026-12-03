@@ -1,7 +1,7 @@
 {
   "slug": "ar-jidelnicek",
-  "version": "0.3.1",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/ar-jidelnicek-0.3.1.zip",
-  "sha256": "6536104cd3d94a8d7f40ee9005266be2967a7dc5498a90a5ba56f3264f50a7ec",
-  "changelog": "Buď FIT: automatický sedmidenní jídelníček s AI"
+  "version": "0.3.2",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/ar-jidelnicek-0.3.2.zip",
+  "sha256": "3939f6b597a4959ba3089cf5038ebbe05b0c8a72b02110eb64db99102c30d510",
+  "changelog": "Buď FIT: standardní synchronní AI API v CLI CRONu, bez ukládání výsledků v Engine"
 }
