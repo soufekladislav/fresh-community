@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Adrenaline Hory – Premium
  * Description: Mapa českých skiareálů, webkamery a ověřené sněhové zpravodajství. Samostatná aplikace pro Fresh Community Premium.
- * Version: 0.2.3
+ * Version: 0.2.4
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Author: Fresh Crackers
@@ -18,7 +18,7 @@
 defined('ABSPATH') || exit;
 
 final class ARH_Hory {
-    public const VERSION = '0.2.3';
+    public const VERSION = '0.2.4';
     private const CPT = 'arh_resort';
     private const CRON = 'arh_update_feeds_hourly';
     private const FIELDS = [
@@ -44,6 +44,7 @@ final class ARH_Hory {
         add_action('arh_catalog_daily', ['ARH_Data','catalog']);
         add_action('arh_links_tick', ['ARH_Data','verify_links']);
         add_action('arh_enrich_tick', ['ARH_Enrich','tick']);
+        add_action(ARH_Live::CRON,[ARH_Live::class,'tick']);
         add_action(ARH_Terrain::CRON,[ARH_Terrain::class,'tick']);
         add_action('rest_api_init',[ARH_Terrain::class,'rest']);
         add_filter('cron_schedules', static function($s){$s['arh_five_minutes']=['interval'=>300,'display'=>'Adrenaline Hory – 5 minut'];return $s;});
@@ -51,8 +52,8 @@ final class ARH_Hory {
     }
 
     public static function upgrade(): void {
-        if (get_option('arh_version') !== self::VERSION) { self::seed_resorts(); ARH_Data::seed(); ARH_Extras::seed(); update_option('arh_version',self::VERSION,false); }
-        ARH_Data::schedule(); ARH_Enrich::schedule(); ARH_Terrain::schedule();
+        if (get_option('arh_version') !== self::VERSION) { self::seed_resorts(); ARH_Data::seed(); ARH_Extras::seed(); ARH_Live::seed(); update_option('arh_version',self::VERSION,false); }
+        ARH_Data::schedule(); ARH_Enrich::schedule(); ARH_Terrain::schedule(); ARH_Live::schedule();
         if(!wp_next_scheduled(self::CRON))wp_schedule_event(time()+300,'hourly',self::CRON);
     }
 
@@ -60,7 +61,7 @@ final class ARH_Hory {
         self::register_type();
         self::seed_resorts();
         self::ensure_page();
-        ARH_Data::seed(); ARH_Extras::seed(); ARH_Data::schedule(); ARH_Enrich::schedule(); ARH_Terrain::schedule();
+        ARH_Data::seed(); ARH_Extras::seed(); ARH_Live::seed(); ARH_Data::schedule(); ARH_Enrich::schedule(); ARH_Terrain::schedule(); ARH_Live::schedule();
         if (!wp_next_scheduled(self::CRON)) {
             wp_schedule_event(time() + 300, 'hourly', self::CRON);
         }
@@ -69,7 +70,7 @@ final class ARH_Hory {
 
     public static function deactivate(): void {
         wp_clear_scheduled_hook(self::CRON);
-        wp_clear_scheduled_hook('arh_weather_tick'); wp_clear_scheduled_hook('arh_catalog_daily'); wp_clear_scheduled_hook('arh_links_tick'); wp_clear_scheduled_hook('arh_enrich_tick'); wp_clear_scheduled_hook(ARH_Terrain::CRON);
+        wp_clear_scheduled_hook('arh_weather_tick'); wp_clear_scheduled_hook('arh_catalog_daily'); wp_clear_scheduled_hook('arh_links_tick'); wp_clear_scheduled_hook('arh_enrich_tick'); wp_clear_scheduled_hook(ARH_Terrain::CRON); wp_clear_scheduled_hook(ARH_Live::CRON);
         // Never delete resort content, report history or the Premium page on deactivation.
     }
 
@@ -290,6 +291,7 @@ final class ARH_Hory {
             if (!is_numeric($meta['lat']) || !is_numeric($meta['lng'])) continue;
             $lat=(float)$meta['lat'];$lng=(float)$meta['lng'];
             if (abs($lat)>90 || abs($lng)>180) continue;
+            foreach(['official_url','camera_url','report_url','piste_url','price_url','skipass_url'] as $key)$meta[$key]=ARH_Live::url((int)$post->ID,$key,$meta[$key]);
             $stat=[];
             foreach (['snow_cm','slopes_open','slopes_total','lifts_open','lifts_total'] as $key) {
                 $stat[$key]=$meta[$key]!=='' && ctype_digit($meta[$key]) ? (int)$meta[$key] : null;
@@ -298,6 +300,8 @@ final class ARH_Hory {
             $title = get_the_title($post);
             $result[] = array_merge([
                 'id'=>$post->ID,'name'=>$title,
+                'station_snow'=>get_post_meta($post->ID,'_arh_station_snow',true) ?: null,
+                'live_cameras'=>get_post_meta($post->ID,'_arh_live_cameras',true) ?: [],
                 'terrain'=>get_post_meta($post->ID,'_arh_terrain',true) ?: null,
                 'auto_price'=>get_post_meta($post->ID,'_arh_auto_price',true) ?: null,
                 'price_url'=>$meta['price_url'], 'news'=>get_post_meta($post->ID,'_arh_news',true) ?: [],
@@ -356,7 +360,6 @@ final class ARH_Hory {
             <label class="arh-search"><span>Vyhledat areál</span><input type="search" data-arh-search placeholder="Název areálu nebo pohoří…" autocomplete="off" aria-label="Vyhledat lyžařský areál"></label>
             <label><span>Země</span><select data-arh-country aria-label="Země"><option value="">Všechny země</option></select></label>
             <label><span>Pohoří</span><select data-arh-region aria-label="Filtr pohoří"><option value="">Všechna pohoří</option></select></label>
-            <label><span>Stav</span><select data-arh-status aria-label="Filtr provozu"><option value="">Všechny areály</option><option value="open">V provozu</option><option value="partial">Částečně v provozu</option><option value="closed">Mimo provoz</option></select></label>
           </div>
           <div class="arh-layout">
             <div class="arh-map-wrap"><div data-arh-map class="arh-map" aria-label="Interaktivní mapa lyžařských areálů"></div><p data-arh-map-fallback class="arh-map-fallback" hidden>Mapu nelze načíst. Seznam areálů a odkazy na kamery zůstávají dostupné.</p></div>
@@ -394,7 +397,7 @@ final class ARH_Hory {
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
         wp_nonce_field('arh_refresh_feeds');echo '<input type="hidden" name="action" value="arh_refresh_feeds">';
         submit_button('Aktualizovat data, odkazy a počasí nyní','primary','submit',false);
-        echo '</form><h2>Meteorologie a katalog</h2><p>MET Norway: modelová předpověď, samostatná od hlášení areálu. Katalog OSM: automatické doplňování kandidátů jako koncepty k ověření. Poslední běh katalogu: '.esc_html((string)get_option('arh_catalog_log','dosud neproběhl')).'</p><p>WP-CLI: <code>wp cron event run arh_enrich_tick</code>, <code>wp cron event run arh_terrain_daily</code>, <code>wp cron event run arh_weather_tick</code>, <code>wp cron event run arh_links_tick</code> a <code>wp cron event run arh_catalog_daily</code>.</p><p>OpenSkiData – poslední import: '.esc_html((string)get_option('arh_terrain_log','zatím neproběhl')).'. <a href="'.esc_url(rest_url('arh/v1/open-terrain')).'">Otevřená statická data ODbL</a>. Import nejvýše 1× denně.</p><h2>Provozní doporučení</h2>'; 
+        echo '</form><h2>Meteorologie a katalog</h2><p>MET Norway: modelová předpověď, samostatná od hlášení areálu. Katalog OSM: automatické doplňování kandidátů jako koncepty k ověření. Poslední běh katalogu: '.esc_html((string)get_option('arh_catalog_log','dosud neproběhl')).'</p><p>WP-CLI: <code>wp cron event run arh_enrich_tick</code>, <code>wp cron event run arh_terrain_daily</code>, <code>wp cron event run arh_weather_tick</code>, <code>wp cron event run arh_links_tick</code> a <code>wp cron event run arh_catalog_daily</code>.</p><p>OpenSkiData – poslední import: '.esc_html((string)get_option('arh_terrain_log','zatím neproběhl')).'. <a href="'.esc_url(rest_url('arh/v1/open-terrain')).'">Otevřená statická data ODbL</a>. Import nejvýše 1× denně.</p><p>Otevřený sníh ČHMÚ a živé kamery – poslední běh: '.esc_html((string)get_option('arh_live_log','dosud neproběhl')).' · <code>wp cron event run arh_live_tick</code></p><h2>Provozní doporučení</h2>'; 
         echo '<p>Vyluč z LiteSpeed Cache cestu <code>/premium/</code> a její podstránky. Ujisti se, že plugin Fresh Community >= 0.2.25 a ochrana Premium funguje. Mapa používá Leaflet 1.9.4 a veřejné dlaždice OpenStreetMap; pro vyšší návštěvnost přejdi na vlastního poskytovatele mapových dlaždic.</p></div>';
     }
 
@@ -487,6 +490,7 @@ require_once __DIR__.'/includes/enrich.php';
 require_once __DIR__.'/includes/terrain.php';
 require_once __DIR__.'/includes/extras.php';
 require_once __DIR__.'/includes/updates.php';
+require_once __DIR__.'/includes/live.php';
 ARH_Updates::boot();
 register_activation_hook(__FILE__, ['ARH_Hory','activate']);
 register_deactivation_hook(__FILE__, ['ARH_Hory','deactivate']);

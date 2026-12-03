@@ -1,10 +1,10 @@
-# Adrenaline Hory – Premium (0.2.3)
+# Adrenaline Hory – Premium (0.2.4)
 
 Samostatný plugin pro WordPress a **Fresh Community 0.2.25+**. Aplikace se připojí ke stávajícímu Premium, neřeší vlastní platby, role ani předplatné.
 
 ## Instalace
 
-1. Ve WordPressu **Pluginy → Instalace pluginů → Nahrát plugin** vyber `ar-hory-0.2.3.zip` a aktivuj.
+1. Ve WordPressu **Pluginy → Instalace pluginů → Nahrát plugin** vyber `ar-hory-0.2.4.zip` a aktivuj.
 2. Po aktivaci vznikne nabídka **Adrenaline Hory** s ukázkovými českými areály. Každý lze upravit či přidat nový.
 3. Pokud už existuje nadřazená stránka `/premium/`, vytvoří se její podstránka **Hory** s obsahem `[ar_hory]` — **bez přepisování existujících stránek**.
 4. Pokud Premium ještě není nastavené, otevři **Adrenaline Hory → Nastavení a synchronizace**, po nastavení Premium klikni na **Vytvořit chybějící stránku**.
@@ -105,3 +105,6 @@ Leaflet je open-source knihovna (BSD-2-Clause); při distribuci webu se Leaflet 
 
 ## 0.2.0
 38 výchozích areálů (27 CZ/SK dohromady, 11 dalších), orientační polohy. Nové položky mají základní web, nikoli ověřený odkaz na kameru. OSM Overpass jednou denně přidává koncepty k ověření, země rotují; ODbL atribuce a povinnosti při distribuci odvozené databáze. MET Norway Locationforecast poskytuje modelovou teplotu, vítr a srážky, nikoli měřený sníh; hodinové dávky po 12 položkách, respektování Expires, žádný placený klíč. Skutečné hlášení areálu nadále přes autorizovaný JSON nebo ruční administraci. Národní staniční adaptéry nejsou součástí tohoto vydání. Poppins se použije, pokud jej načítá web. Test na stagingu a reálné HTTP požadavky nutno ověřit. Aktualizace zachovává stávající areály a stránky.
+
+## 0.2.4
+ČHMÚ denní sníh v okolí (CC BY 4.0), automatická fronta `arh_live_tick`, živé náhledy Foto-Webcam.eu, mapa OpenSnowMap, odstranění filtru provozu a Facebook timeline. Aktualizace sněhu na serveru, snímky přímo od poskytovatele; přímé fotografie ze sociálních sítí nejsou garantované.

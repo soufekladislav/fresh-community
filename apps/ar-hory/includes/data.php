@@ -114,13 +114,14 @@ final class ARH_Data {
             $batch=array_slice($ids,$offset,20); $done=0;
             foreach($batch as $id){
                 $done++;
-                foreach(['official'=>'_arh_official_url','camera'=>'_arh_camera_url','report'=>'_arh_report_url'] as $slug=>$metaKey){
+                foreach(['official'=>'_arh_official_url','camera'=>'_arh_camera_url','report'=>'_arh_report_url','piste'=>'_arh_piste_url','price'=>'_arh_price_url','skipass'=>'_arh_skipass_url'] as $slug=>$metaKey){
                     $url=(string)get_post_meta($id,$metaKey,true);
                     if(!$url || !preg_match('~^https://~i',$url)) continue;
                     $stats['checked']++;
                     $ok=self::probe_url($url);
                     update_post_meta($id,'_arh_'.$slug.'_ok', $ok['ok'] ? '1' : '0');
                     update_post_meta($id,'_arh_'.$slug.'_code', (string)$ok['code']);
+                    update_post_meta($id,'_arh_'.$slug.'_checked_url',$url);
                     if(!empty($ok['final_url'])) update_post_meta($id,'_arh_'.$slug.'_final_url', $ok['final_url']);
                     if($ok['ok']) $stats['ok']++; else $stats['error']++;
                 }

@@ -70,18 +70,18 @@
     const search = $(root,'[data-arh-search]');
     const region = $(root,'[data-arh-region]');
     const country = $(root,'[data-arh-country]');
-    const status = $(root,'[data-arh-status]');
     const list = $(root,'[data-arh-list]');
     const detail = $(root,'[data-arh-detail]');
     const count = $(root,'[data-arh-count]');
     const mapNode = $(root,'[data-arh-map]');
     const fallback = $(root,'[data-arh-map-fallback]');
-    let selected = null; let map = null; const marks = new Map(); let matches = resorts;
+    let selected = null; let map = null; let pisteMap = null; let pisteObserver = null; const marks = new Map(); let matches = resorts;
 
     Object.entries(COUNTRIES).forEach(([code,name])=>{ const opt=element('option','',name); opt.value=code; country.append(opt); });
     [...new Set(resorts.map(r => r.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'cs')).forEach(name => { const opt = element('option','',name); opt.value=name; region.append(opt); });
 
     function updateDetails(r) {
+      if(pisteObserver){pisteObserver.disconnect();pisteObserver=null;} if(pisteMap){pisteMap.remove();pisteMap=null;}
       detail.replaceChildren();
       if (!r) { detail.append(element('p','arh-empty','Vyber areál v mapě nebo v seznamu.')); return; }
 
@@ -100,15 +100,18 @@
       hero.append(head);
 
       const topMetrics = element('div','arh-top-metrics');
+      const station=r.station_snow; const freshStation=station&&Number.isFinite(Number(station.cm))&&station.cm!==null&&Date.parse(station.observed_at)>Date.now()-72*3600000&&Date.parse(station.observed_at)<Date.now()+300000;
+      if(freshStation){topMetrics.append(metric('Přírodní sníh v okolí',station.cm+' cm',station.station+' · '+fmtDt(station.observed_at),true));}
       topMetrics.append(
-        metric('Výška sněhu', r.snow_cm !== null ? r.snow_cm + ' cm' : '—', r.snow_cm !== null ? 'ověřené hlášení / ruční feed' : 'model nebo bez dat', true),
-        metric('Sjezdovky', r.slopes_open !== null ? (r.slopes_total !== null ? r.slopes_open + ' / ' + r.slopes_total : String(r.slopes_open)) : '—', 'v provozu'),
-        metric('Lanovky a vleky', r.lifts_open !== null ? (r.lifts_total !== null ? r.lifts_open + ' / ' + r.lifts_total : String(r.lifts_open)) : '—', 'v provozu')
+        metric('Sníh na sjezdovkách', r.snow_cm !== null && freshness(r).known && !freshness(r).stale ? r.snow_cm + ' cm' : '—', 'hlášení areálu', true),
+        metric('Sjezdovky', r.slopes_open !== null && freshness(r).known && !freshness(r).stale ? (r.slopes_total !== null ? r.slopes_open + ' / ' + r.slopes_total : String(r.slopes_open)) : '—', 'v provozu'),
+        metric('Lanovky a vleky', r.lifts_open !== null && freshness(r).known && !freshness(r).stale ? (r.lifts_total !== null ? r.lifts_open + ' / ' + r.lifts_total : String(r.lifts_open)) : '—', 'v provozu')
       );
       Array.from(topMetrics.children).forEach(n=>{if(n.querySelector('strong').textContent==='—')n.remove();});if(topMetrics.childNodes.length)hero.append(topMetrics);
       detail.append(hero);
 
       const info = element('div','arh-info-panels');
+      if(freshStation){const snow=element('section','arh-panel');snow.append(element('h3','arh-section-title','Naměřený sníh · ČHMÚ'));const grid=element('div','arh-report');grid.append(metric('Přírodní sníh',station.cm+' cm',null,true));if(station.new_cm!=null)grid.append(metric('Nový sníh',station.new_cm+' cm',null));snow.append(grid,element('p','arh-panel-copy',station.station+' · '+(station.elevation??'—')+' m n. m. · '+station.distance_km+' km od areálu · '+fmtDt(station.observed_at)));const credit=link('ČHMÚ · CC BY 4.0',station.source_url);if(credit)snow.append(credit);snow.append(element('p','arh-panel-copy','Měření v okolí, nikoli výška sněhu na upravené sjezdovce.'));info.append(snow);}
       const reportCard = element('section','arh-panel');
       reportCard.append(element('h3','arh-section-title','Sněhové zpravodajství'));
       reportCard.append(element('p','arh-panel-copy', freshness(r).label + (r.source_name ? ' · Zdroj: ' + r.source_name : '')));
@@ -125,7 +128,7 @@
         reportCard.append(element('p','arh-empty','Aktuální provozní hlášení zatím není připojené. Použij oficiální sněhové zpravodajství areálu.'));
       }
       if (freshness(r).stale) reportCard.append(element('p','arh-warning','Poslední hlášení areálu je starší než 48 hodin. Před odjezdem vše ověř na webu provozovatele.'));
-      if(r.snow_cm!==null||r.slopes_open!==null||r.lifts_open!==null||r.report_url)info.append(reportCard);
+      if(r.snow_cm!==null||r.slopes_open!==null||r.lifts_open!==null||stateFor(r)!==STATUS.unknown)info.append(reportCard);
 
       const weatherCard = element('section','arh-panel');
       weatherCard.append(element('h3','arh-section-title','Počasí – modelová předpověď'));
@@ -166,28 +169,28 @@
         }
         detail.append(piste);
       }
-      if(r.photo_url&&/^https:\/\//i.test(r.photo_url)){const img=element('img','arh-resort-photo');img.src=r.photo_url;img.alt=r.name;img.loading='lazy';img.referrerPolicy='no-referrer';detail.append(img);}
+      const visual=element('section','arh-panel arh-panel-links arh-visual');visual.append(element('h3','arh-section-title','Pohled do areálu'));
+      const cams=Array.isArray(r.live_cameras)?r.live_cameras:[];
+      const gallery=element('div','arh-live-gallery');
+      cams.forEach(c=>{if(!c||!/^https:\/\/www\.foto-webcam\.eu\/webcam\/[a-z0-9_-]+\/$/.test(c.url)||c.image!==c.url+'current/720.jpg')return;const fig=element('figure','arh-live-figure');const a=link('',c.url);const im=element('img','arh-live-img');im.src=c.image;im.alt=c.name;im.loading='lazy';im.addEventListener('error',()=>fig.remove(),{once:true});a.append(im);fig.append(a,element('figcaption','',c.name+' · '+c.distance_km+' km od polohy areálu'));const credit=link('www.foto-webcam.eu',c.url);fig.append(credit);gallery.append(fig);});
+      if(r.camera_image_url&&r.camera_url&&/^https:\/\//i.test(r.camera_image_url)){const fig=element('figure','arh-live-figure');const a=link('',r.camera_url);if(a){const im=element('img','arh-live-img');im.src=r.camera_image_url;im.loading='lazy';im.alt='Webkamera '+r.name;im.addEventListener('error',()=>fig.remove(),{once:true});a.append(im);fig.append(a,element('figcaption','','Webkamera · čas snímku podle zdroje'));gallery.append(fig);}}
+      if(gallery.childNodes.length){visual.append(gallery,element('p','arh-panel-copy','Poslední snímky poskytovatele, čas pořízení je uveden u zdroje.'));detail.append(visual);}
+      if(r.photo_url&&/^https:\/\//i.test(r.photo_url)){const fig=element('figure','arh-panel arh-panel-links');const img=element('img','arh-resort-photo');img.src=r.photo_url;img.alt=r.name;img.loading='lazy';img.referrerPolicy='no-referrer';fig.append(img,element('figcaption','arh-panel-copy','Fotografie areálu · datum pořízení není známo'));img.addEventListener('error',()=>fig.remove(),{once:true});detail.append(fig);}
+      const mapPanel=element('section','arh-panel arh-panel-links');mapPanel.append(element('h3','arh-section-title','Mapa sjezdovek'));const pisteNode=element('div','arh-piste-map');mapPanel.append(pisteNode,element('p','arh-panel-copy','Mapované tratě a lanovky; barvy označují obtížnost, nikoli otevřenost.'));const original=link('Oficiální plán sjezdovek',r.piste_url,'arh-action');if(original)mapPanel.append(original);detail.append(mapPanel);
+      const drawPistes=()=>{if(!pisteNode.isConnected||typeof window.L==='undefined')return;pisteMap=L.map(pisteNode,{scrollWheelZoom:false,zoomControl:true,attributionControl:true,minZoom:11,maxZoom:17,maxBounds:[[r.lat-.18,r.lng-.25],[r.lat+.18,r.lng+.25]]}).setView([r.lat,r.lng],13);pisteMap.attributionControl.setPrefix(false);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap contributors'}).addTo(pisteMap);L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.opensnowmap.org/">OpenSnowMap</a> (CC BY-SA)'}).addTo(pisteMap);L.circleMarker([r.lat,r.lng],{radius:5,color:'#e40058'}).addTo(pisteMap);};
+      if('IntersectionObserver' in window){pisteObserver=new IntersectionObserver(entries=>{if(pisteNode.isConnected&&entries.some(e=>e.isIntersecting)){pisteObserver.disconnect();pisteObserver=null;drawPistes();}},{rootMargin:'100px'});pisteObserver.observe(pisteNode);}else requestAnimationFrame(drawPistes);
       const manualPrice=r.skipass_price&&r.skipass_price_date;
       const priceData=manualPrice?{text:r.skipass_price,note:'Platnost: '+r.skipass_price_date,url:r.price_url||r.skipass_url}:r.auto_price;
       if(priceData&&priceData.text){
         const price=element('section','arh-panel arh-panel-links arh-price');price.append(element('h3','arh-section-title','Orientační cena skipasu'),element('strong','arh-price-value',priceData.text));
         if(priceData.note)price.append(element('p','arh-panel-copy',priceData.note));
         if(priceData.checked_at){const checked=Date.parse(priceData.checked_at);price.append(element('p','arh-panel-copy','Kontrola ceníku: '+fmtDt(priceData.checked_at)+(Date.now()-checked>7*86400000?' · Před nákupem ověř aktuální cenu.':'')));}
-        const a=link('Otevřít aktuální ceník',priceData.url||r.price_url||r.skipass_url,'arh-action arh-action-primary');if(a)price.append(a);detail.append(price);
+        const a=link('Otevřít aktuální ceník',r.price_url||r.skipass_url,'arh-action arh-action-primary');if(a)price.append(a);detail.append(price);
       }
-      const news=Array.isArray(r.news)?r.news.filter(item=>item&&item.title&&item.url&&item.published_at&&Date.parse(item.published_at)>Date.now()-90*86400000).slice(0,3):[];
-      if(r.facebook_embed || r.facebook_url || r.instagram_url || news.length){
+      const news=Array.isArray(r.news)?r.news.filter(item=>item&&item.title&&item.url&&item.published_at&&Date.parse(item.published_at)>Date.now()-90*86400000).slice(0,1):[];
+      if(r.facebook_url || r.instagram_url || news.length){
         const social=element('section','arh-panel arh-panel-links arh-social');social.append(element('h3','arh-section-title','Aktuálně z areálu'));
-        if(news.length){social.append(element('p','arh-panel-copy','Poslední novinky z oficiálního webu'));const items=element('div','arh-news');news.forEach(item=>{const a=link(item.title,item.url,'arh-news-item');if(a){a.append(element('small','',fmtDt(item.published_at)));items.append(a);}});social.append(items);}
-        if(r.facebook_embed){
-          const fb=element('div','arh-fb');fb.append(element('p','arh-panel-copy','Aktuální fotografie a příspěvky provozovatele přímo z Facebooku. Externí obsah se načte až po kliknutí; Meta může zpracovat údaje o návštěvě.'));
-          const b=element('button','arh-action arh-action-primary','Načíst příspěvky z Facebooku');b.type='button';
-          b.addEventListener('click',()=>{
-            const f=element('iframe','arh-fb-frame');const width=Math.max(180,Math.min(500,Math.floor(fb.clientWidth||320)));
-            f.title='Aktuální příspěvky – '+r.name;f.width=String(width);f.height='590';f.loading='lazy';f.referrerPolicy='strict-origin-when-cross-origin';
-            const u=new URL('https://www.facebook.com/plugins/page.php');Object.entries({href:r.facebook_embed,tabs:'timeline',width:String(width),height:'590',small_header:'true',adapt_container_width:'true',hide_cover:'true',show_facepile:'false'}).forEach(([k,v])=>u.searchParams.set(k,v));f.src=u.toString();b.replaceWith(f);
-          },{once:true});fb.append(b);social.append(fb);
-        }
+        if(news.length){social.append(element('p','arh-panel-copy','Poslední zpráva z webu areálu'));const items=element('div','arh-news');news.forEach(item=>{const a=link(item.title,item.url,'arh-news-item');if(a){a.append(element('small','',fmtDt(item.published_at)));items.append(a);}});social.append(items);}
         const socials=element('div','arh-detail-links');[link('Facebook – všechny příspěvky',r.facebook_url,'arh-action'),link('Instagram – fotografie',r.instagram_url,'arh-action')].filter(Boolean).forEach(a=>socials.append(a));social.append(socials);detail.append(social);
       }
       if(r.rating_text&&r.rating_source_url){const rating=element('section','arh-panel arh-panel-links');rating.append(element('h3','arh-section-title','Hodnocení'),element('p','',r.rating_text));const a=link('Zdroj hodnocení',r.rating_source_url);if(a)rating.append(a);detail.append(rating);}
@@ -230,12 +233,12 @@
         if (r.snow_cm !== null && freshness(r).known && !freshness(r).stale) chips.append(verifiedChip(r.snow_cm + ' cm sněhu', true));
         if(r.piste_km || r.terrain?.total_km)chips.append(verifiedChip((r.piste_km || r.terrain.total_km)+' km tratí',true));
         if (hasWeather(r)) chips.append(verifiedChip((r.weather.temperature ?? '—') + ' °C', true));
-        if (r.camera_url) chips.append(verifiedChip('kamera', true));
+        if (r.station_snow && Date.parse(r.station_snow.observed_at)>Date.now()-72*3600000) chips.append(verifiedChip(r.station_snow.cm+' cm v okolí',true));
         const foot = element('div','arh-item-bottom');
         foot.append(meta);
         if (chips.childNodes.length) foot.append(chips);
         card.append(top, foot);
-        card.addEventListener('click', () => selectResort(r,true));
+        card.addEventListener('click', () => selectResort(r,true,true));
         frag.append(card);
       });
       list.append(frag);
@@ -251,7 +254,7 @@
         popup.append(element('strong','',r.name),element('span','', [COUNTRIES[r.country],r.region].filter(Boolean).join(' · ')));
         const pick = element('button','arh-popup-select','Zobrazit informace'); pick.type='button'; pick.addEventListener('click', (e) => {e.stopPropagation();selectResort(r,false,true);}); popup.append(pick);
         marker.bindPopup(popup);
-        marker.on('click', () => { selected = r; updateDetails(r); renderList(); }); marker.addTo(map); marks.set(r.id,marker);
+        marker.on('click', () => selectResort(r,false,true)); marker.addTo(map); marks.set(r.id,marker);
       });
       if (!matches.length) return;
       const bounds = L.latLngBounds(matches.map(r => [r.lat,r.lng]));
@@ -260,13 +263,13 @@
     }
 
     function filter() {
-      const text = normalize(search.value.trim()); const reg = region.value; const stat = status.value; const c = country.value;
-      matches = resorts.filter(r => (!text || normalize(r.name + ' ' + r.region + ' ' + (COUNTRIES[r.country] || '')).includes(text)) && (!c || c===r.country) && (!reg || r.region===reg) && (!stat || (r.status===stat&&freshness(r).known&&!freshness(r).stale)));
+      const text = normalize(search.value.trim()); const reg = region.value; const c = country.value;
+      matches = resorts.filter(r => (!text || normalize(r.name + ' ' + r.region + ' ' + (COUNTRIES[r.country] || '')).includes(text)) && (!c || c===r.country) && (!reg || r.region===reg));
       if (!selected || !matches.some(x => x.id === selected.id)) selected = matches[0] || null;
       renderList(); renderMap(); updateDetails(selected);
     }
 
-    [search,region,status,country].forEach(control => control.addEventListener(control===search ? 'input' : 'change', filter));
+    [search,region,country].forEach(control => control.addEventListener(control===search ? 'input' : 'change', filter));
     selected = resorts[0] || null; renderList(); updateDetails(selected);
     if (typeof window.L === 'undefined') { mapNode.hidden = true; fallback.hidden = false; return; }
     try {

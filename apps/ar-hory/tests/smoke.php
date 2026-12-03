@@ -62,3 +62,11 @@ check(ARH_Extras::facebook_profile('https://www.facebook.com/sharer.php?u=exampl
 $f=['type'=>'Feature','geometry'=>['type'=>'Point','coordinates'=>[15,50]],'properties'=>['id'=>'demo','name'=>'Demo','status'=>'operating','runConvention'=>'europe','places'=>[['iso3166_1Alpha2'=>'CZ']],'statistics'=>['runs'=>['byActivity'=>['downhill'=>['byDifficulty'=>['easy'=>['lengthInKm'=>2,'count'=>3],'intermediate'=>['lengthInKm'=>1.5,'count'=>1],'advanced'=>['lengthInKm'=>1,'count'=>1],'expert'=>['lengthInKm'=>0.5,'count'=>1]]]]],'lifts'=>['byType'=>['chair_lift'=>['count'=>3]]]]]];
 $row=ARH_Terrain::parse($f);check($row['total_km']===5.0&&$row['length']['black']===1.5&&$row['length']['blue']===2.0&&$row['lifts']===3,'terrain colors and total lengths');
 $fp=fopen('php://temp','w+');fwrite($fp,json_encode(['type'=>'FeatureCollection','features'=>[$f,$f]]));rewind($fp);check(count(iterator_to_array(ARH_Terrain::features($fp)))===2,'stream features');fclose($fp);
+$now=strtotime('2026-12-03T10:00:00Z');
+$wsi='0-203-0-11606';$snow=['data'=>['data'=>['header'=>'STATION,ELEMENT,VTYPE,DT,VAL,FLAG,QUALITY','values'=>[[$wsi,'SCE','D','2026-12-03T06:00:00Z',0,'',0],[$wsi,'SNO','D','2026-12-02T06:00:00Z',2,'',0],[$wsi,'SCE','D','2026-12-03T08:00:00Z',99,'','invalid']]]]];
+$v=ARH_Live::parse_snow($snow,$wsi,$now);check($v['cm']===0.0&&$v['new_cm']===null,'snow zero preserved; mismatched date and invalid quality ignored');
+check(ARH_Live::parse_snow($snow,$wsi,$now+4*86400)===null,'expired snow rejected');
+$camera=ARH_Live::parse_cameras('<h2>Test camera</h2><p>Position: 47.25, 13.56</p><img src="https://www.foto-webcam.eu/webcam/test/current/720.jpg">');check(count($camera)===1&&$camera[0]['name']==='Test camera','permitted camera index parsed');
+$GLOBALS['meta'][10]['_arh_camera_checked_url']='https://example.test/old';$GLOBALS['meta'][10]['_arh_camera_code']=404;
+check(ARH_Live::url(10,'camera_url','https://example.test/old')===''&&ARH_Live::url(10,'camera_url','https://example.test/new')!=='','only exact broken URL suppressed');
+$GLOBALS['meta'][10]['_arh_camera_code']=403;check(ARH_Live::url(10,'camera_url','https://example.test/old')!=='','403 does not prove broken link');

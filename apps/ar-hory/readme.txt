@@ -3,7 +3,7 @@ Contributors: freshcrackers
 Tags: ski, resorts, premium, webcams, snow, maps
 Requires at least: 6.3
 Requires PHP: 8.0
-Stable tag: 0.2.3
+Stable tag: 0.2.4
 License: GPL-2.0-or-later
 
 Interaktivní mapa českých lyžařských areálů s odkazy na webkamery a zpravodajství.

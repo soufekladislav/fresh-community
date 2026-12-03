@@ -2,7 +2,7 @@
 defined('ABSPATH') || exit;
 /** Source-based enrichment; manual values remain separate and have priority. */
 final class ARH_Extras {
-    private static function set_missing(int $id,string $key,$value):void {if($value!==''&&get_post_meta($id,'_arh_'.$key,true)==='')update_post_meta($id,'_arh_'.$key,$value);}
+    private static function set_missing(int $id,string $key,$value):void {if($value!==''&&(($old=get_post_meta($id,'_arh_'.$key,true))===''||(is_string($old)&&ARH_Live::url($id,$key,$old)==='')))update_post_meta($id,'_arh_'.$key,$value);}
     public static function seed():void {
         if(get_option('arh_seeded_023'))return;
         // Coordinates are approximate resort positions. The official links below were checked against public operator pages.
