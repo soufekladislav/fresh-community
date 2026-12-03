@@ -2,6 +2,6 @@
   "slug": "ar-jidelnicek",
   "version": "0.3.2",
   "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/ar-jidelnicek-0.3.2.zip",
-  "sha256": "3939f6b597a4959ba3089cf5038ebbe05b0c8a72b02110eb64db99102c30d510",
+  "sha256": "2f14ac08e1b0cd9b85364752fd182eefd6ca7a645d92a24e1d6a8f148cde8237",
   "changelog": "Buď FIT: standardní synchronní AI API v CLI CRONu, bez ukládání výsledků v Engine"
 }
