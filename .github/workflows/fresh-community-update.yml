@@ -70,7 +70,7 @@ jobs:
               for n in z.namelist(): assert z.read(n)==(app/n.split('/',1)[1]).read_bytes()
           for old in ad.glob('ar-jidelnicek-*.zip'):
               if old!=ap: old.unlink()
-          (ad/'manifest.json').write_text(json.dumps(dict(slug='ar-jidelnicek',version=av,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/'+ap.name,sha256=hashlib.sha256(ap.read_bytes()).hexdigest(),changelog='Buď FIT: standardní synchronní AI API v CLI CRONu, bez ukládání výsledků v Engine'),ensure_ascii=False,indent=2)+'\n')
+          (ad/'manifest.json').write_text(json.dumps(dict(slug='ar-jidelnicek',version=av,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-jidelnicek/'+ap.name,sha256=hashlib.sha256(ap.read_bytes()).hexdigest(),changelog='Buď FIT: přegenerování dne, denní energetická bilance a kompaktní přehled'),ensure_ascii=False,indent=2)+'\n')
           app=root/'apps/fresh-subscriptions'
           sv=re.search(r'^\s*\*\s*Version:\s*(\d+\.\d+\.\d+)\s*$',(app/'fresh-subscriptions.php').read_text(),re.M)[1]
           assert "define('FRESH_SUBSCRIPTIONS_VERSION','"+sv+"')" in (app/'fresh-subscriptions.php').read_text()

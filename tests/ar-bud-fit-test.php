@@ -42,3 +42,22 @@ check(call_private('run_outcome',['ok'=>false,'code'=>0,'data'=>[]],[$dates[0]],
 check(call_private('run_outcome',['ok'=>false,'code'=>502,'data'=>[]],[$dates[0]],$prefs)['status']==='uncertain','gateway failure treated as ambiguous');
 check(call_private('run_outcome',['ok'=>false,'code'=>402,'data'=>[]],[$dates[0]],$prefs)['status']==='error','credit failure recognized');
 check(call_private('run_outcome',['ok'=>true,'code'=>200,'data'=>['status'=>'failed']],[$dates[0]],$prefs)['status']==='error','terminal engine failure recognized');
+
+$week=[];foreach($dates as $date)$week[$date]=['date'=>$date,'total_kcal'=>1900,'meals'=>[]];
+$target=$dates[3];$new=[$target=>['date'=>$target,'total_kcal'=>2100,'meals'=>[]]];
+check(call_private('requested_dates',$dates,$week,$target)===[$target],'regeneration selects exactly one date even with a complete plan');
+$partial=$week;unset($partial[$dates[6]]);
+check(call_private('requested_dates',$dates,$partial,$target)===[$target],'selected regeneration does not batch other missing dates');
+check(call_private('requested_dates',$dates,$partial,'')===[$dates[6]],'rolling fill still works');
+$merged=call_private('replace_days',$week,$new,$dates);
+check(count($merged)===7&&$merged[$target]['total_kcal']===2100&&array_diff_key($merged,$new)===array_diff_key($week,$new),'only selected day replaced');
+$energyPrefs=call_private('defaults');$energyPrefs['week']=array_fill(0,7,'normal');
+check(call_private('energy_balance',$energyPrefs,$target,$week[$target])['burn']===null,'no fabricated expenditure');
+$energyPrefs['expenditure']=2400;$energyPrefs['overrides'][$target]='active';
+$balance=call_private('energy_balance',$energyPrefs,$target,$week[$target]);
+check($balance['burn']===2400&&$balance['difference']===500&&$balance['reference'],'baseline reference clearly identified');
+$energyPrefs['expenditure_active']=2800;
+$balance=call_private('energy_balance',$energyPrefs,$target,$week[$target]);
+check($balance['burn']===2800&&$balance['difference']===900&&!$balance['reference'],'activity-specific expenditure and balance');
+$payload=call_private('payload',$energyPrefs,[$target],$week);
+check(count($payload['input_data']['days'])===1&&$payload['input_data']['days'][0]['reported_total_daily_expenditure_kcal']===2800,'single-day payload contains corresponding energy reference');

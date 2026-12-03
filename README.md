@@ -97,3 +97,6 @@ Adrenaline Race: marketingová nabídka neaktivního Premium včetně veřejnýc
 
 ### Buď FIT 0.3.2
 Generování využívá standardní POST /v1/engine/run pouze z WP-CLI CRONu (PHP CLI), výsledek se validuje a ukládá přímo ve WordPressu. Není nutné zapínat STORE_PAYLOADS. Starší asynchronní úlohy se nejprve ověří; dokončené bez výsledku se nahradí v rámci stávajících limitů. Nejasný timeout vyžaduje ruční retry. Aktivní Premium je stále povinné. Nastavit serverový WP-CLI CRON každou minutu.
+
+### Buď FIT 0.3.3
+Přegenerování jednoho dne v CLI CRONu, původní plán zůstává až do úspěchu. Nový sloupec regen_date se přidá přes dbDelta bez mazání dat. Stejný limit 4 požadavků/den; nejistý timeout vyžaduje ruční potvrzení. Energetická bilance používá uživatelem zadaný celkový denní výdej podle typu dne (běžný jako označená reference), ne smyšlené měření. Úprava pouze energetických referencí zachová jídla. Kompaktní accordion a kcal u každého jídla, bez změny AI Engine.
