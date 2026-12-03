@@ -1,10 +1,10 @@
-# Adrenaline Hory – Premium (0.2.4)
+# Adrenaline Hory – Premium (0.2.5)
 
 Samostatný plugin pro WordPress a **Fresh Community 0.2.25+**. Aplikace se připojí ke stávajícímu Premium, neřeší vlastní platby, role ani předplatné.
 
 ## Instalace
 
-1. Ve WordPressu **Pluginy → Instalace pluginů → Nahrát plugin** vyber `ar-hory-0.2.4.zip` a aktivuj.
+1. Ve WordPressu **Pluginy → Instalace pluginů → Nahrát plugin** vyber `ar-hory-0.2.5.zip` a aktivuj.
 2. Po aktivaci vznikne nabídka **Adrenaline Hory** s ukázkovými českými areály. Každý lze upravit či přidat nový.
 3. Pokud už existuje nadřazená stránka `/premium/`, vytvoří se její podstránka **Hory** s obsahem `[ar_hory]` — **bez přepisování existujících stránek**.
 4. Pokud Premium ještě není nastavené, otevři **Adrenaline Hory → Nastavení a synchronizace**, po nastavení Premium klikni na **Vytvořit chybějící stránku**.
@@ -108,3 +108,6 @@ Leaflet je open-source knihovna (BSD-2-Clause); při distribuci webu se Leaflet 
 
 ## 0.2.4
 ČHMÚ denní sníh v okolí (CC BY 4.0), automatická fronta `arh_live_tick`, živé náhledy Foto-Webcam.eu, mapa OpenSnowMap, odstranění filtru provozu a Facebook timeline. Aktualizace sněhu na serveru, snímky přímo od poskytovatele; přímé fotografie ze sociálních sítí nejsou garantované.
+
+## 0.2.5
+Fotogalerie Wikimedia Commons (CC BY/BY-SA, autor a licence u snímku); samostatná od živých kamer. Fronta `arh_gallery_tick` dva areály za pět minut, obnovování po 30 dnech, žádné placené API. Výchozí fotografie Flachau ověřené na Commons; další fotky přibývají po spuštění cronu, relevance je heuristická. 11 nových rakouských profilů, bez přepisu existujících polí. Odstranění duplicitních sociálních odkazů.

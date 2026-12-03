@@ -1,7 +1,7 @@
 {
   "slug": "ar-hory",
-  "version": "0.2.4",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-hory/ar-hory-0.2.4.zip",
-  "sha256": "31ae5e3f45d631e6d01b1dbc2e29679a5e7f223966e692cb974da87c895f7e05",
-  "changelog": "ČHMÚ – měřený sníh v okolí, webkamerové snímky, OpenSnowMap, oprava odkazů, jednodušší filtr."
+  "version": "0.2.5",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-hory/ar-hory-0.2.5.zip",
+  "sha256": "be28fa69ff448406e8e79f1b2d91cd33c036a712d58e645b0931df4c633e8de0",
+  "changelog": "Fotogalerie Wikimedia Commons, Flachau a dalších 10 rakouských středisek, odstranění duplicitních odkazů."
 }

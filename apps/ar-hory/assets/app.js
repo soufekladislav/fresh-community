@@ -169,13 +169,27 @@
         }
         detail.append(piste);
       }
-      const visual=element('section','arh-panel arh-panel-links arh-visual');visual.append(element('h3','arh-section-title','Pohled do areálu'));
+      const visual=element('section','arh-panel arh-panel-links arh-visual');visual.append(element('h3','arh-section-title','Živé snímky z webkamer'));
       const cams=Array.isArray(r.live_cameras)?r.live_cameras:[];
       const gallery=element('div','arh-live-gallery');
       cams.forEach(c=>{if(!c||!/^https:\/\/www\.foto-webcam\.eu\/webcam\/[a-z0-9_-]+\/$/.test(c.url)||c.image!==c.url+'current/720.jpg')return;const fig=element('figure','arh-live-figure');const a=link('',c.url);const im=element('img','arh-live-img');im.src=c.image;im.alt=c.name;im.loading='lazy';im.addEventListener('error',()=>fig.remove(),{once:true});a.append(im);fig.append(a,element('figcaption','',c.name+' · '+c.distance_km+' km od polohy areálu'));const credit=link('www.foto-webcam.eu',c.url);fig.append(credit);gallery.append(fig);});
       if(r.camera_image_url&&r.camera_url&&/^https:\/\//i.test(r.camera_image_url)){const fig=element('figure','arh-live-figure');const a=link('',r.camera_url);if(a){const im=element('img','arh-live-img');im.src=r.camera_image_url;im.loading='lazy';im.alt='Webkamera '+r.name;im.addEventListener('error',()=>fig.remove(),{once:true});a.append(im);fig.append(a,element('figcaption','','Webkamera · čas snímku podle zdroje'));gallery.append(fig);}}
       if(gallery.childNodes.length){visual.append(gallery,element('p','arh-panel-copy','Poslední snímky poskytovatele, čas pořízení je uveden u zdroje.'));detail.append(visual);}
       if(r.photo_url&&/^https:\/\//i.test(r.photo_url)){const fig=element('figure','arh-panel arh-panel-links');const img=element('img','arh-resort-photo');img.src=r.photo_url;img.alt=r.name;img.loading='lazy';img.referrerPolicy='no-referrer';fig.append(img,element('figcaption','arh-panel-copy','Fotografie areálu · datum pořízení není známo'));img.addEventListener('error',()=>fig.remove(),{once:true});detail.append(fig);}
+      const photos=Array.isArray(r.gallery)?r.gallery.slice(0,5):[];
+      if(photos.length){
+        const panel=element('section','arh-panel arh-panel-links arh-photo-panel');
+        panel.append(element('h3','arh-section-title','Fotogalerie areálu a okolí'),element('p','arh-panel-copy','Fotografie z různých období – nejedná se o aktuální sněhové zpravodajství.'));
+        const rail=element('div','arh-photo-rail');
+        photos.forEach(photo=>{
+          if(!photo||!/^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//i.test(photo.image)||!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(photo.source)||!photo.author||!photo.license) return;
+          const fig=element('figure','arh-photo-card');const a=link('',photo.source);const img=element('img','arh-photo-image');img.alt=photo.title||r.name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+          img.addEventListener('error',()=>{fig.remove();if(!rail.childElementCount)panel.remove();},{once:true});img.src=photo.image;a.append(img);fig.append(a);
+          const cap=element('figcaption','arh-photo-caption');cap.append(element('strong','',photo.title||r.name));const d=String(photo.date||'').match(/^\d{4}(?:-\d{2})?(?:-\d{2})?/);if(d)cap.append(element('small','',d[0]));
+          const credit=element('small','',photo.author+' · ');const lic=link(photo.license,photo.license_url);if(lic)credit.append(lic);else credit.append(document.createTextNode(photo.license));credit.append(document.createTextNode(' · '));const src=link('Wikimedia Commons',photo.source);if(src)credit.append(src);cap.append(credit);if(photo.credit&&photo.credit!==photo.author&&photo.credit.toLowerCase()!=='own work')cap.append(element('small','',photo.credit));fig.append(cap);rail.append(fig);
+        });
+        if(rail.childElementCount){panel.append(rail);detail.append(panel);}
+      }
       const mapPanel=element('section','arh-panel arh-panel-links');mapPanel.append(element('h3','arh-section-title','Mapa sjezdovek'));const pisteNode=element('div','arh-piste-map');mapPanel.append(pisteNode,element('p','arh-panel-copy','Mapované tratě a lanovky; barvy označují obtížnost, nikoli otevřenost.'));const original=link('Oficiální plán sjezdovek',r.piste_url,'arh-action');if(original)mapPanel.append(original);detail.append(mapPanel);
       const drawPistes=()=>{if(!pisteNode.isConnected||typeof window.L==='undefined')return;pisteMap=L.map(pisteNode,{scrollWheelZoom:false,zoomControl:true,attributionControl:true,minZoom:11,maxZoom:17,maxBounds:[[r.lat-.18,r.lng-.25],[r.lat+.18,r.lng+.25]]}).setView([r.lat,r.lng],13);pisteMap.attributionControl.setPrefix(false);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap contributors'}).addTo(pisteMap);L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.opensnowmap.org/">OpenSnowMap</a> (CC BY-SA)'}).addTo(pisteMap);L.circleMarker([r.lat,r.lng],{radius:5,color:'#e40058'}).addTo(pisteMap);};
       if('IntersectionObserver' in window){pisteObserver=new IntersectionObserver(entries=>{if(pisteNode.isConnected&&entries.some(e=>e.isIntersecting)){pisteObserver.disconnect();pisteObserver=null;drawPistes();}},{rootMargin:'100px'});pisteObserver.observe(pisteNode);}else requestAnimationFrame(drawPistes);
@@ -191,7 +205,7 @@
       if(r.facebook_url || r.instagram_url || news.length){
         const social=element('section','arh-panel arh-panel-links arh-social');social.append(element('h3','arh-section-title','Aktuálně z areálu'));
         if(news.length){social.append(element('p','arh-panel-copy','Poslední zpráva z webu areálu'));const items=element('div','arh-news');news.forEach(item=>{const a=link(item.title,item.url,'arh-news-item');if(a){a.append(element('small','',fmtDt(item.published_at)));items.append(a);}});social.append(items);}
-        const socials=element('div','arh-detail-links');[link('Facebook – všechny příspěvky',r.facebook_url,'arh-action'),link('Instagram – fotografie',r.instagram_url,'arh-action')].filter(Boolean).forEach(a=>socials.append(a));social.append(socials);detail.append(social);
+        const socials=element('div','arh-detail-links');[link('Facebook',r.facebook_url,'arh-action'),link('Instagram',r.instagram_url,'arh-action')].filter(Boolean).forEach(a=>socials.append(a));social.append(socials);detail.append(social);
       }
       if(r.rating_text&&r.rating_source_url){const rating=element('section','arh-panel arh-panel-links');rating.append(element('h3','arh-section-title','Hodnocení'),element('p','',r.rating_text));const a=link('Zdroj hodnocení',r.rating_source_url);if(a)rating.append(a);detail.append(rating);}
 
@@ -205,8 +219,8 @@
         link('Zobrazit webkamery', r.camera_url, 'arh-action arh-action-primary'),
         link('Sněhové zpravodajství', r.report_url, 'arh-action'),
         link('Web areálu', r.official_url, 'arh-action'),
-        link('Google Maps a recenze', r.google_maps_url, 'arh-action'), link('Skipasy',r.skipass_url,'arh-action'), link('Ceník',r.price_url,'arh-action'), link('Mapa sjezdovek',r.piste_url,'arh-action'), link('Ubytování – Booking.com',r.booking_url,'arh-action'), link('Facebook',r.facebook_url,'arh-action'), link('Instagram',r.instagram_url,'arh-action')
-      ].filter(Boolean).forEach(a => links.append(a));
+        link('Google Maps a recenze', r.google_maps_url, 'arh-action'), link('Skipasy',r.skipass_url,'arh-action'), link('Ceník',r.price_url,'arh-action'), link('Mapa sjezdovek',r.piste_url,'arh-action'), link('Ubytování – Booking.com',r.booking_url,'arh-action')
+      ].filter(Boolean).forEach(a => {const norm=u=>u.replace(/\/$/,'');if(!Array.from(detail.querySelectorAll('a[href]')).some(x=>norm(x.href)===norm(a.href))&&!Array.from(links.children).some(x=>norm(x.href)===norm(a.href)))links.append(a);});
       linkPanel.append(links);
       detail.append(linkPanel);
     }

@@ -70,3 +70,11 @@ $camera=ARH_Live::parse_cameras('<h2>Test camera</h2><p>Position: 47.25, 13.56</
 $GLOBALS['meta'][10]['_arh_camera_checked_url']='https://example.test/old';$GLOBALS['meta'][10]['_arh_camera_code']=404;
 check(ARH_Live::url(10,'camera_url','https://example.test/old')===''&&ARH_Live::url(10,'camera_url','https://example.test/new')!=='','only exact broken URL suppressed');
 $GLOBALS['meta'][10]['_arh_camera_code']=403;check(ARH_Live::url(10,'camera_url','https://example.test/old')!=='','403 does not prove broken link');
+check(ARH_Gallery::valid_license('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/'),'gallery accepted attribution/share alike license');
+check(!ARH_Gallery::valid_license('CC BY-NC 4.0','https://creativecommons.org/licenses/by-nc/4.0/'),'gallery rejects noncommercial license');
+check(!ARH_Gallery::valid_license('CC BY 4.0','https://creativecommons.org/licenses/by-sa/4.0/'),'gallery rejects mismatched license');
+$photo=['title'=>'File:Winter ski slope.jpg','imageinfo'=>[['mime'=>'image/jpeg','width'=>1600,'height'=>900,'thumburl'=>'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/example.jpg/960px-example.jpg','descriptionurl'=>'https://commons.wikimedia.org/wiki/File:Example.jpg','extmetadata'=>['Artist'=>['value'=>'<a>Example author</a>'],'LicenseShortName'=>['value'=>'CC BY 4.0'],'LicenseUrl'=>['value'=>'https://creativecommons.org/licenses/by/4.0/'],'Categories'=>['value'=>'Ski pistes'],'DateTimeOriginal'=>['value'=>'2020-02-01']]]]];
+$parsed=ARH_Gallery::parse(['query'=>['pages'=>[$photo]]]);check(count($parsed)===1&&$parsed[0]['author']==='Example author'&&$parsed[0]['date']==='2020-02-01','gallery parses author and photograph date');
+$photo['title']='File:Portrait at ski slope.jpg';check(ARH_Gallery::parse(['query'=>['pages'=>[$photo]]])===[],'gallery skips portrait');
+$photo['title']='File:Town hall.jpg';$photo['imageinfo'][0]['extmetadata']['Categories']['value']='Town halls';check(ARH_Gallery::parse(['query'=>['pages'=>[$photo]]])===[],'gallery rejects unrelated nearby photo');
+check(count(ARH_Gallery::flachau_photos())===3&&ARH_Gallery::flachau_photos()[0]['author']==='Vitold Muratov','curated Flachau photos with credits');
