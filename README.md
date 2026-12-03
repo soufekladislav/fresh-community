@@ -94,3 +94,6 @@ Fresh Subscriptions integrace, ruční Premium v detailu člena, sloupec Premium
 
 ## 0.2.28
 Adrenaline Race: marketingová nabídka neaktivního Premium včetně veřejných cen, představení aplikací, odkazu na bezplatný účet a landing page /proc-adrenaline-live-premium/. Aktivní členská část, Stripe a ochrana podstránek se nemění. Neregistrovaný návštěvník si nejdříve vytváří účet stávajícím mechanismem WooCommerce. Ceny v pluginu vycházejí z produktu; plánované aplikace nejsou vydávány za dostupné.
+
+### Buď FIT 0.3.2
+Generování využívá standardní POST /v1/engine/run pouze z WP-CLI CRONu (PHP CLI), výsledek se validuje a ukládá přímo ve WordPressu. Není nutné zapínat STORE_PAYLOADS. Starší asynchronní úlohy se nejprve ověří; dokončené bez výsledku se nahradí v rámci stávajících limitů. Nejasný timeout vyžaduje ruční retry. Aktivní Premium je stále povinné. Nastavit serverový WP-CLI CRON každou minutu.

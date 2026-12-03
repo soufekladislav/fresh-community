@@ -33,3 +33,12 @@ check(call_private('validate',['days'=>[$bad]],[$dates[0]],$prefs)===null,'dupli
 $bad=$day;$bad['date']='2000-01-01';
 check(call_private('validate',['days'=>[$bad]],[$dates[0]],$prefs)===null,'wrong date rejected');
 check(call_private('validate',['days'=>[$day]],$dates,$prefs)===null,'incomplete week rejected');
+
+$good=['ok'=>true,'code'=>200,'data'=>['status'=>'completed','result_validated'=>true,'result'=>['days'=>[$day]]]];
+check(call_private('run_outcome',$good,[$dates[0]],$prefs)['status']==='','synchronous result accepted without stored payload');
+$missing=$good;unset($missing['data']['result']);
+check(call_private('run_outcome',$missing,[$dates[0]],$prefs)['status']==='invalid','completed response without JSON rejected');
+check(call_private('run_outcome',['ok'=>false,'code'=>0,'data'=>[]],[$dates[0]],$prefs)['status']==='uncertain','timeout never blindly resubmitted');
+check(call_private('run_outcome',['ok'=>false,'code'=>502,'data'=>[]],[$dates[0]],$prefs)['status']==='uncertain','gateway failure treated as ambiguous');
+check(call_private('run_outcome',['ok'=>false,'code'=>402,'data'=>[]],[$dates[0]],$prefs)['status']==='error','credit failure recognized');
+check(call_private('run_outcome',['ok'=>true,'code'=>200,'data'=>['status'=>'failed']],[$dates[0]],$prefs)['status']==='error','terminal engine failure recognized');

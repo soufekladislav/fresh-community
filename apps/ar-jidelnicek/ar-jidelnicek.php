@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AR Jídelníček – Buď FIT
  * Description: Sedm dní inspirace na jídlo s Fresh AI Engine pro členy Premium.
- * Version: 0.3.1
+ * Version: 0.3.2
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Text Domain: ar-jidelnicek
@@ -15,7 +15,7 @@
  * Fresh Description: Buď FIT – týdenní inspirace
  */
 defined('ABSPATH') || exit;
-define('AR_BUD_FIT_VERSION','0.3.1');
+define('AR_BUD_FIT_VERSION','0.3.2');
 define('AR_BUD_FIT_FILE',__FILE__);
 require_once __DIR__.'/includes/class-arj-updates.php';
 ARJ_BF_Updates::boot();
@@ -53,6 +53,10 @@ final class AR_Bud_Fit {
             PRIMARY KEY  (user_id),
             KEY next_run (next_run)
         ) $collate;");
+        // Retry previously rejected terminal results once on upgrade; preserve quotas and uncertain requests.
+        if(get_option('arj_bf_db_version')==='0.3.1'){
+            $wpdb->query($wpdb->prepare("UPDATE $table SET next_run=%d,status='' WHERE status='invalid' AND locked_until<%d",time(),time()));
+        }
         update_option('arj_bf_db_version',AR_BUD_FIT_VERSION,false);
         // Keep arj_week_plans and arj_legacy_plans intact. Never rewrite an existing Elementor page.
         $root=get_page_by_path('premium',OBJECT,'page');
@@ -101,7 +105,7 @@ final class AR_Bud_Fit {
     private static function row(int $uid) {global $wpdb;return $wpdb->get_row($wpdb->prepare('SELECT * FROM '.self::table().' WHERE user_id=%d',$uid));}
     private static function update(int $uid,array $data): bool {global $wpdb;return $wpdb->update(self::table(),$data,['user_id'=>$uid])!==false;}
     private static function lock(int $uid): int {
-        global $wpdb;$now=time();$until=$now+120;
+        global $wpdb;$now=time();$until=$now+300;
         $ok=$wpdb->query($wpdb->prepare('UPDATE '.self::table().' SET locked_until=%d WHERE user_id=%d AND locked_until<%d',$until,$uid,$now));
         return $ok===1?$until:0;
     }
@@ -131,13 +135,13 @@ final class AR_Bud_Fit {
             $row=self::row($uid);if(!$row)throw new RuntimeException('Nastavení se nepodařilo načíst.');
             $old=self::decode($row->settings_json);$prefs=array_replace(self::defaults(),$old);$plan=self::decode($row->plan_json);$revision=(int)$row->revision;
             if($intent==='retry'){
-                if(in_array($row->status,['uncertain','error','invalid','limit','missing_key'],true))self::update($uid,['next_run'=>time(),'status'=>'']);
+                if(in_array($row->status,['uncertain','generating','error','invalid','missing_key'],true))self::update($uid,['next_run'=>time(),'status'=>'']);
             }elseif($intent==='day'){
                 if(empty($old['gender']))throw new RuntimeException('Nejdřív nastav Buď FIT.');
                 $day=self::clean(wp_unslash($_POST['date']??''),10);$type=sanitize_key($_POST['day_type']??'');
                 if(!in_array($day,self::dates(),true)||!isset(self::TYPES[$type]))throw new RuntimeException('Neplatný den.');
                 if(self::activity($prefs,$day)!==$type){$prefs['overrides'][$day]=$type;unset($plan[$day]);$revision++;}
-                self::update($uid,['settings_json'=>self::json($prefs),'plan_json'=>self::json($plan),'revision'=>$revision,'next_run'=>time(),'status'=>'']);
+                self::update($uid,['settings_json'=>self::json($prefs),'plan_json'=>self::json($plan),'revision'=>$revision,'next_run'=>time(),'status'=>in_array($row->status,['uncertain','generating'],true)?'uncertain':'']);
             }else{
                 $gender=sanitize_key($_POST['gender']??'');
                 if(!in_array($gender,['male','female'],true)||empty($_POST['adult'])||empty($_POST['consent']))throw new RuntimeException('Potvrď, že jsi dospělý/á a souhlasíš se zpracováním nastavení.');
@@ -151,7 +155,7 @@ final class AR_Bud_Fit {
                 // A notification toggle alone must not trigger new paid AI work.
                 $before=$old;$after=$prefs;unset($before['notice'],$after['notice']);
                 if($before!==$after){$plan=[];$revision++;}
-                self::update($uid,['settings_json'=>self::json($prefs),'plan_json'=>self::json($plan),'revision'=>$revision,'next_run'=>time(),'status'=>'']);
+                self::update($uid,['settings_json'=>self::json($prefs),'plan_json'=>self::json($plan),'revision'=>$revision,'next_run'=>time(),'status'=>in_array($row->status,['uncertain','generating'],true)?'uncertain':'']);
             }
         }catch(Throwable $e){self::unlock($uid,$lock);wp_safe_redirect(add_query_arg('bf','invalid',self::url()));exit;}
         self::unlock($uid,$lock);
@@ -162,13 +166,17 @@ final class AR_Bud_Fit {
     }
     private static function request(string $method,string $path,?array $payload=null): array {
         $key=self::key();if(!$key)return ['ok'=>false,'code'=>0,'data'=>[]];
-        $args=['method'=>$method,'timeout'=>12,'redirection'=>0,'headers'=>['Authorization'=>'Bearer '.$key,'Content-Type'=>'application/json','Accept'=>'application/json']];
+        $args=['method'=>$method,'timeout'=>$path==='/v1/engine/run'?180:12,'redirection'=>0,'headers'=>['Authorization'=>'Bearer '.$key,'Content-Type'=>'application/json','Accept'=>'application/json']];
         if($payload!==null)$args['body']=self::json($payload);
         $r=wp_safe_remote_request(self::API.$path,$args);
         $diag=['at'=>time(),'method'=>$method,'path'=>$path,'http'=>is_wp_error($r)?0:(int)wp_remote_retrieve_response_code($r),'error'=>is_wp_error($r)?$r->get_error_code():''];
-        update_option('arj_bf_last_request',$diag,false);
-        if(is_wp_error($r))return ['ok'=>false,'code'=>0,'data'=>[]];
+        if(is_wp_error($r)){update_option('arj_bf_last_request',$diag,false);return ['ok'=>false,'code'=>0,'data'=>[]];}
         $code=(int)wp_remote_retrieve_response_code($r);$data=self::decode(wp_remote_retrieve_body($r));
+        $diag['engine_status']=in_array($data['status']??'',['queued','claimed','running','completed','failed','cancelled','canceled'],true)?$data['status']:'';
+        $diag['result_validated']=($data['result_validated']??false)===true;
+        $diag['has_result']=is_array($data['result']??null);
+        $diag['result_days']=is_array($data['result']['days']??null)?count($data['result']['days']):0;
+        update_option('arj_bf_last_request',$diag,false);
         return ['ok'=>$code>=200&&$code<300,'code'=>$code,'data'=>$data];
     }
     private static function schema(array $dates): array {
@@ -203,6 +211,8 @@ final class AR_Bud_Fit {
         return $out;
     }
     public static function tick(): void {
+        // Paid synchronous requests must run under server-side CLI cron, not a time-limited web request.
+        if(PHP_SAPI!=='cli')return;
         update_option('arj_bf_last_tick',time(),false);
         global $wpdb;$started=microtime(true);
         $ids=$wpdb->get_col($wpdb->prepare('SELECT user_id FROM '.self::table().' WHERE next_run<=%d AND locked_until<%d ORDER BY next_run ASC LIMIT 12',time(),time()));
@@ -229,13 +239,17 @@ final class AR_Bud_Fit {
             $r=self::request('GET','/v1/engine/jobs/'.rawurlencode((string)$job['id']));
             if(!$r['ok']){self::update($uid,['status'=>'waiting','next_run'=>$now+300]);return;}
             $result=$r['data'];$status=(string)($result['status']??'');
-            if(in_array($status,['queued','running','pending'],true)){self::update($uid,['status'=>'waiting','next_run'=>$now+60]);return;}
+            if(in_array($status,['queued','claimed','running','pending'],true)){self::update($uid,['status'=>'waiting','next_run'=>$now+60]);return;}
             if($status==='completed'){
                 if((int)($job['revision']??0)!==(int)$row->revision){
                     self::update($uid,['job_json'=>'{}','status'=>'','next_run'=>$now]);return;
                 }
                 $validated=!empty($result['result_validated'])&&is_array($result['result']??null)?self::validate($result['result'],(array)$job['dates'],$prefs):null;
-                if(!$validated){self::update($uid,['job_json'=>'{}','status'=>'invalid','next_run'=>$now+21600]);return;}
+                if(!$validated){
+                    // Old async jobs may be valid but have no persisted result (STORE_PAYLOADS=false).
+                    $missingResult=($result['result_validated']??false)===true&&!is_array($result['result']??null)&&empty($result['output']);
+                    self::update($uid,['job_json'=>'{}','status'=>$missingResult?'':'invalid','next_run'=>$missingResult?$now:$now+21600]);return;
+                }
                 $plan=array_intersect_key(array_replace($plan,$validated),array_flip($dates));
                 self::update($uid,['job_json'=>'{}','plan_json'=>self::json($plan),'status'=>'','next_run'=>$now+60]);return;
             }
@@ -244,18 +258,36 @@ final class AR_Bud_Fit {
         }
         $missing=array_values(array_diff($dates,array_keys($plan)));
         if(!$missing){self::update($uid,['status'=>'','next_run'=>$now+300]);return;}
-        if($row->status==='uncertain'){self::update($uid,['next_run'=>$now+3600]);return;}
+        if(in_array($row->status,['uncertain','generating'],true)){
+            // An abandoned synchronous call may have been billed. Require explicit retry.
+            self::update($uid,['status'=>'uncertain','next_run'=>$now+3600]);return;
+        }
         $count=$row->usage_date===$today?(int)$row->usage_count:0;
         if($count>=4){self::update($uid,['status'=>'limit','next_run'=>self::today()->modify('+1 day')->getTimestamp()+60]);return;}
-        // Record the attempt before sending. If PHP/network dies, do not resubmit blindly.
-        if(!self::update($uid,['usage_date'=>$today,'usage_count'=>$count+1,'status'=>'uncertain','next_run'=>$now+3600]))return;
-        $r=self::request('POST','/v1/engine/jobs',self::payload($prefs,$missing,$plan));
-        $id=$r['data']['job_id']??'';
-        if($r['ok']&&is_string($id)&&preg_match('/^[a-zA-Z0-9_-]{1,120}$/',$id)){
-            self::update($uid,['job_json'=>self::json(['id'=>$id,'dates'=>$missing,'revision'=>(int)$row->revision]),'status'=>'waiting','next_run'=>$now+60]);
-        }elseif($r['code']>=400&&$r['code']<500){
-            self::update($uid,['status'=>'error','next_run'=>$now+21600]);
+        // Persist attempt before a billable call. The lease exceeds the HTTP timeout.
+        if(!self::update($uid,['usage_date'=>$today,'usage_count'=>$count+1,'status'=>'generating','next_run'=>$now+300]))return;
+        $r=self::request('POST','/v1/engine/run',self::payload($prefs,$missing,$plan));
+        $outcome=self::run_outcome($r,$missing,$prefs);
+        // Keep only current rolling dates. Never overwrite another revision or a deleted profile.
+        $fresh=self::row($uid);
+        if(!$fresh||(int)$fresh->revision!==(int)$row->revision||(int)$fresh->locked_until!==(int)$row->locked_until)return;
+        $now=time();
+        $change=['status'=>$outcome['status'],'next_run'=>$now+($outcome['status']==='uncertain'?3600:21600)];
+        if($outcome['plan']!==null){
+            $change=['status'=>'','plan_json'=>self::json(array_intersect_key(array_replace($plan,$outcome['plan']),array_flip(self::dates()))),'next_run'=>$now+60];
         }
+        global $wpdb;
+        $wpdb->update(self::table(),$change,['user_id'=>$uid,'revision'=>(int)$row->revision,'locked_until'=>(int)$row->locked_until]);
+    }
+    private static function run_outcome(array $r,array $dates,array $prefs): array {
+        $d=$r['data']??[];
+        if(!empty($r['ok'])&&($d['status']??'')==='completed'){
+            $plan=($d['result_validated']??false)===true&&is_array($d['result']??null)?self::validate($d['result'],$dates,$prefs):null;
+            return ['status'=>$plan===null?'invalid':'','plan'=>$plan];
+        }
+        if(in_array($d['status']??'',['failed','cancelled','canceled'],true)||in_array((int)($r['code']??0),[400,401,402,403,404,422],true))return ['status'=>'error','plan'=>null];
+        // Timeout, malformed response or upstream error: cannot tell whether inference ran.
+        return ['status'=>'uncertain','plan'=>null];
     }
     public static function routes(): void {
         register_rest_route('ar-bud-fit/v1','/status',['methods'=>'GET','permission_callback'=>static fn()=>self::allowed(get_current_user_id()),'callback'=>static function(){
@@ -290,7 +322,7 @@ final class AR_Bud_Fit {
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arj_bf_admin">';wp_nonce_field('arj_bf_admin');
         echo '<p>API klíč: '.(self::key()?'Nastaven':'Chybí').'</p>';
         if(!defined('AR_BUD_FIT_API_KEY'))echo '<label>Nový klíč <input type="password" name="api_key" autocomplete="new-password" size="48" placeholder="Prázdné pole ponechá stávající klíč"></label><p><label><input type="checkbox" name="clear_key" value="1"> Odebrat uložený klíč</label></p>';
-        echo '<p><button class="button button-primary">Uložit</button> <button class="button" name="test" value="1">Uložit a otestovat API</button></p></form><p>Shortcode <code>[ar_jidelnicek]</code>. WP-Cron: '.(wp_next_scheduled(self::CRON)?'naplánováno':'nenaplánováno').'. Na serveru nastav spouštění WordPress cron každou minutu. Přístup kontroluje Fresh Community. Historické tabulky původní aplikace zůstávají nedotčeny.</p></div>';
+        echo '<p><button class="button button-primary">Uložit</button> <button class="button" name="test" value="1">Uložit a otestovat API</button></p></form><p>Shortcode <code>[ar_jidelnicek]</code>. WP-Cron: '.(wp_next_scheduled(self::CRON)?'naplánováno':'nenaplánováno').'. Na serveru nastav spouštění WordPress CRON přes WP-CLI každou minutu (PHP CLI). Generování využívá /v1/engine/run pouze v CLI. Přístup kontroluje Fresh Community. Historické tabulky původní aplikace zůstávají nedotčeny.</p></div>';
     }
     private static function activity_select(string $name,string $value): string {
         $h='<select name="'.esc_attr($name).'">';foreach(self::TYPES as $key=>$label)$h.='<option value="'.esc_attr($key).'" '.selected($value,$key,false).'>'.esc_html($label).'</option>';return $h.'</select>';
@@ -309,7 +341,7 @@ final class AR_Bud_Fit {
         if($configured){
             $out.='<h2>Tvých příštích sedm dní</h2>';
             if(!self::paid(get_current_user_id()))$out.='<p class="bf-status">Pro automatické generování je nutné aktivní Premium. Správce si může Premium ručně udělit v detailu člena.</p>';
-            if($wait)$out.='<p class="bf-status" role="status" data-bf-status>Čekáme na spuštění fronty. Připraveno '.count($plan).' ze 7 dní. Stránka se automaticky aktualizuje.</p>';
+            if($wait)$out.='<p class="bf-status" role="status" data-bf-status>Připravujeme jídelníček na pozadí. Připraveno '.count($plan).' ze 7 dní. Stránka se automaticky aktualizuje.</p>';
             if(in_array($status,['uncertain','error','invalid','limit','missing_key'],true)){
                 $out.='<p class="bf-status" role="status">'.esc_html($status==='limit'?'Dnešní limit nových návrhů je vyčerpán. Zkus to zítra.':'Novou inspiraci se zatím nepodařilo připravit. Stávající dny zůstávají k dispozici.').'</p>';
                 if($status!=='limit')$out.='<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="arj_bf_save"><input type="hidden" name="intent" value="retry">'.wp_nonce_field('arj_bf_save','_wpnonce',true,false).'<button type="submit">Zkusit znovu</button></form>';

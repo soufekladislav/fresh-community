@@ -9,7 +9,7 @@
    try{
     const r=await fetch(root.dataset.endpoint,{credentials:'same-origin',cache:'no-store',headers:{'X-WP-Nonce':root.dataset.nonce}});
     if(r.status===401||r.status===403){location.reload();return;}
-    if(r.ok){const d=await r.json();const s=root.querySelector('[data-bf-status]');if(s)s.textContent=!d.paid?'Premium není aktivní.':(d.queued?'AI úloha odeslána, čekáme na výsledek.':(!d.last_tick||Date.now()/1000-d.last_tick>180?'Čeká na CRON – správce musí ověřit serverovou úlohu.':'Připravujeme zadání pro AI Engine.'))+' Připraveno '+d.count+' ze 7 dní.';uncertain=d.status==='uncertain'?uncertain+1:0;if(Number(d.count)!==Number(root.dataset.count)||uncertain>=3||['error','invalid','limit','missing_key'].includes(d.status)){location.reload();return;}}
+    if(r.ok){const d=await r.json();const s=root.querySelector('[data-bf-status]');if(s)s.textContent=!d.paid?'Premium není aktivní.':(d.status==='generating'?'AI právě připravuje jídelníček.':d.queued?'Čekáme na dokončení dřívější AI úlohy.':(!d.last_tick||Date.now()/1000-d.last_tick>180?'Čeká na CRON – správce musí ověřit serverovou úlohu.':'Čekáme na serverové zpracování.'))+' Připraveno '+d.count+' ze 7 dní.';uncertain=d.status==='uncertain'?uncertain+1:0;if(!d.paid||Number(d.count)!==Number(root.dataset.count)||uncertain>=3||['error','invalid','limit','missing_key'].includes(d.status)){location.reload();return;}}
    }catch(_){}
    setTimeout(poll,10000);
   }
