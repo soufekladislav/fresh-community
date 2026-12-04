@@ -1,7 +1,7 @@
 {
   "slug": "ar-zoo",
-  "version": "0.1.0",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-zoo/ar-zoo-0.1.0.zip",
-  "sha256": "3e7a6175c66e8bab88f959d5dcd9e5a4adccc0f633b65a200e0014e0c9fb37f4",
-  "changelog": "První vydání: katalog ZOO, mapy, fotografie, otevírací doba, vstupné."
+  "version": "0.1.1",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-zoo/ar-zoo-0.1.1.zip",
+  "sha256": "9a29c02676e84aca0c77a65495b44f04f6cf6cdd1dcc4acedef57afc4113d132",
+  "changelog": "Menší zoo a zookoutky, aktuality, sociální sítě a galerie."
 }

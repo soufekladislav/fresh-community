@@ -9,3 +9,11 @@ ck(!ARZ_Zoo::allowed(),'anonymous denied');$GLOBALS['uid']=7;ck(ARZ_Zoo::allowed
 $p=['query'=>['pages'=>[['title'=>'File:Prague Zoo.jpg','imageinfo'=>[['mime'=>'image/jpeg','width'=>1200,'thumburl'=>'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/test.jpg','descriptionurl'=>'https://commons.wikimedia.org/wiki/File:Prague_Zoo.jpg','extmetadata'=>['Artist'=>['value'=>'Author'],'LicenseShortName'=>['value'=>'CC BY-SA 4.0'],'LicenseUrl'=>['value'=>'https://creativecommons.org/licenses/by-sa/4.0/']]]]]]]];
 ck(count(ARZ_Data::photos($p))===1,'licensed photo accepted');ck(count(ARZ_Data::photos($p,'Berlin'))===0,'unrelated location excluded');$p['query']['pages'][0]['imageinfo'][0]['extmetadata']['LicenseShortName']['value']='All rights reserved';ck(count(ARZ_Data::photos($p))===0,'unlicensed photo rejected');
 if(class_exists('DOMDocument')){ck(count(ARZ_Data::prices('<table><tr><td>Adult</td><td>€30</td></tr><tr><td>Children</td><td>€15</td></tr></table>','AT'))===2,'simple table prices');ck(ARZ_Data::structured_hours('<script type="application/ld+json">{"@type":"Zoo","openingHours":"Mo-Su 09:00-17:00"}</script>')==='Mo-Su 09:00-17:00','structured hours');}else echo "SKIP DOM parser (PHP DOM extension absent)\n";
+
+ck(count(ARZ_Seed_Extra::additions())===11,'eleven additional zoo profiles');
+ck(count(ARZ_Seed_Extra::photos())===11,'eleven curated gallery profiles');
+ck(ARZ_News::same('https://www.example.org/','https://example.org/article'),'same host accepted');
+ck(!ARZ_News::same('https://example.org/','https://example.org.evil.test/article'),'foreign host rejected');
+ck(ARZ_News::date('13.11.2026')==='2026-11-13','Czech published date');
+ck(ARZ_News::date('tomorrow')==='','relative date rejected');
+ck(ARZ_News::newest([['date'=>'2025-01-01'],['date'=>'2026-11-13']])['date']==='2026-11-13','newest article selected');

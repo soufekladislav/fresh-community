@@ -1,4 +1,4 @@
-# Adrenaline ZOO 0.1.0
+# Adrenaline ZOO 0.1.1
 
 Samostatný plugin pro Fresh Community Premium; [ar_zoo], stránka `/premium/zoo/`, žádný zásah do Hory ani WooCommerce. Obrázek hlavičky a katalogu: https://adrenalinerace.eu/wp-content/uploads/2026/12/zoo.webp. WordPress >= 6.3, PHP >= 8.0, PHP DOM pro automatické parsování HTML, Poppins ze stávajícího webu. Pokud font není na webu načtený, použije se Arial.
 
@@ -15,3 +15,9 @@ Nahrajte ZIP, aktivujte. Pokud je nastavený Premium root, vznikne podstránka z
 
 ## Testy a omezení
 PHP syntax, PHP smoke, Node test rozpisu. Lokální PHP nemá DOM; HTML parser v tomto prostředí nebyl runtime testován. Živý WordPress, externí HTTP a browser nebyly testovány. Nejde o úplný ani plně ověřený katalog. Nepřidává počasí, kamery nebo jiné horské funkce.
+
+## 0.1.1
+- Jedenáct nových ručně dohledaných míst, doplnění stávajících profilů, fotografie Commons a aktuality. Existující ruční hodnoty mají přednost.
+- Zprávy: RSS/Atom, JSON-LD a datované články na webu ZOO. Datum publikace je povinné. Český zdroj používá krátkou citaci; ručně připravené české souhrny se zachovávají. Pro automatické překlady cizích zpráv nastavte vlastní HTTPS LibreTranslate endpoint `ARZ_TRANSLATE_URL` a případně `ARZ_TRANSLATE_KEY` ve wp-config.php nebo použijte serverový filtr `arz_translate_news_cs` vracející pole title/text. Bez překladače ukládáme nový cizojazyčný odkaz, nepředstíráme překlad.
+- U obrázku aktuality lze zadat schválenou fotografii, kredit a přesnou URL článku. Pokud chybí, zobrazí se skutečná ilustrační fotografie dané zoo z galerie s označením.
+- Galerie doplňuje chybějící fotografie po dávkách; OSM zahrnuje i menší parky a zookoutky. Nové automatické kandidáty je nutné ověřit v administraci před publikací.
