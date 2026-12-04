@@ -19,10 +19,30 @@ window.addEventListener('pagehide',()=>{try{if(!sessionStorage.getItem(feedState
 
 const msg=(selector,t)=>{const node=el(selector);if(node)node.textContent=t;};
 const day=date=>{const d=new Date(date||'');return Number.isNaN(d.getTime())?esc((date||'').slice(0,10)):esc(d.toLocaleDateString('cs-CZ',{day:'numeric',month:'short',year:'numeric'}));};
-const icon=(kind)=>{const strokes={like:'<path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3zm0 0 4.5-7a2 2 0 0 1 3.6 1.1L14 10h5.4a2 2 0 0 1 2 2.5l-1.6 7a2 2 0 0 1-2 1.5H7"/>',comment:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',share:'<path d="m15 8 5-5 3 5-5 5M20 3C18 16 7 6 2 19c5-4 11-3 16-6"/>',save:'<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4z"/>'};return '<svg class="arc-post-action-icon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+(strokes[kind]||strokes.like)+'</svg>';};
+const icon=(kind)=>{const strokes={like:'<path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3zm0 0 4.5-7a2 2 0 0 1 3.6 1.1L14 10h5.4a2 2 0 0 1 2 2.5l-1.6 7a2 2 0 0 1-2 1.5H7"/>',comment:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',share:'<path d="M22 2 9.5 14.5M22 2l-7 20-5.5-7.5L2 9l20-7z"/>',save:'<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4z"/>'};return '<svg class="arc-post-action-icon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+(strokes[kind]||strokes.like)+'</svg>';};
 const avatar=(p)=>p.avatar?`<img src="${esc(p.avatar)}" class="arc-post-avatar" alt="">`:'<span class="arc-post-avatar arc-avatar-fallback" aria-hidden="true">AR</span>';
 const badge=(p)=>p.visibility==='private'?'Jen já':p.visibility==='network'?'Přátelé':p.visibility==='friend_wall'?'Zeď přítele':'Veřejně';
-const mediaImage=p=>p.image?`<div class="arc-post-media"><img loading="lazy" src="${esc(p.image)}" alt="Fotografie příspěvku"></div>`:'';
+const mediaImage=p=>p.image?`<div class="arc-post-media" data-arc-wall-photo><img loading="lazy" src="${esc(p.image)}" alt="Fotografie příspěvku"></div>`:'';
+// Keep original image uncropped; the background uses the same already-authorized image URL.
+const formatPhoto=img=>{
+ const box=img?.closest?.('[data-arc-wall-photo]');
+ if(!box||!img.naturalWidth||!img.naturalHeight)return;
+ const portrait=img.naturalHeight>img.naturalWidth;
+ box.classList.toggle('is-portrait',portrait);
+ if(portrait)box.style.setProperty('--arc-media-blur','url('+JSON.stringify(img.currentSrc||img.src)+')');
+ else box.style.removeProperty('--arc-media-blur');
+};
+app.addEventListener('load',e=>{if(e.target instanceof HTMLImageElement)formatPhoto(e.target);},true);
+const refreshPhotos=()=>app.querySelectorAll('[data-arc-wall-photo] img').forEach(img=>{if(img.complete)formatPhoto(img);});
+const soundIcon=muted=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4V5z"/>'+(muted?'<path d="m16 9 5 6m0-6-5 6"/>':'<path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>')+'</svg>';
+const setSound=(button,muted)=>{
+ if(!button)return;
+ button.dataset.muted=muted?'1':'0';
+ button.innerHTML=soundIcon(muted);
+ button.setAttribute('aria-pressed',String(!muted));
+ button.setAttribute('aria-label',muted?'Zapnout zvuk videa':'Ztišit video');
+ button.title=muted?'Zapnout zvuk videa':'Ztišit video';
+};
 const videoInfo=url=>{
  try{const u=new URL(url);const host=u.hostname.toLowerCase().replace(/^www\./,'');let id='';let vertical=false;
   if(host==='youtu.be')id=u.pathname.split('/')[1]||'';
@@ -37,9 +57,11 @@ const mediaVideo=p=>{
  if(!p.video)return '';
  const info=videoInfo(p.video);
  if(!info)return `<p class="arc-post-video-link"><a href="${esc(p.video)}" rel="noopener noreferrer" target="_blank">Otevřít video na YouTube ↗</a></p>`;
- return `<div class="arc-post-video ${info.vertical?'is-vertical':''}" data-arc-video-id="${info.id}" aria-label="YouTube video">
+ const portrait=info.vertical||p.video_orientation==='portrait';
+ const known=portrait||p.video_orientation==='landscape';
+ return `<div class="arc-post-video ${portrait?'is-vertical':''}" data-arc-video-id="${info.id}" data-arc-video-post="${Number(p.id)||0}" data-arc-video-format="${known?'known':'unknown'}" style="--arc-media-blur:url(https://i.ytimg.com/vi/${info.id}/hqdefault.jpg)" aria-label="YouTube video">
  <div class="arc-video-stage"><button type="button" data-arc-start-video aria-label="Přehrát YouTube video"><img loading="lazy" src="https://i.ytimg.com/vi/${info.id}/hqdefault.jpg" alt="Náhled videa"><span>▶ Přehrát video</span></button></div>
- <button class="arc-video-sound" data-arc-video-sound type="button" aria-label="Zapnout zvuk videa" hidden>🔇</button>
+ <button class="arc-video-sound" data-arc-video-sound type="button" aria-label="Zapnout zvuk videa" aria-pressed="false" hidden>${soundIcon(true)}</button>
  </div>`;
 };
 // One video player for the entire feed, never multiple concurrent media streams.
@@ -53,7 +75,7 @@ const videoStop=()=>{
  if(!currentVideo)return;
  const stage=videoThumb(currentVideo);
  if(stage)stage.innerHTML=`<button type="button" data-arc-start-video aria-label="Přehrát YouTube video"><img loading="lazy" src="https://i.ytimg.com/vi/${currentVideo.dataset.arcVideoId}/hqdefault.jpg" alt="Náhled videa"><span>▶ Přehrát video</span></button>`;
- const sound=currentVideo.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=true;sound.textContent='🔇';sound.dataset.muted='1';}
+ const sound=currentVideo.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=true;setSound(sound,true);}
  currentVideo=null;
 };
 const videoPlay=(box,withSound=false)=>{
@@ -70,7 +92,7 @@ const videoPlay=(box,withSound=false)=>{
  iframe.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&mute='+(withSound?'0':'1')+'&playsinline=1&controls=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);
  stage.replaceChildren(iframe);
  currentVideo=box;
- const sound=box.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=false;sound.dataset.muted=withSound?'0':'1';sound.textContent=withSound?'🔊':'🔇';sound.setAttribute('aria-label',withSound?'Ztišit video':'Zapnout zvuk videa');}
+ const sound=box.querySelector('[data-arc-video-sound]');if(sound){sound.hidden=false;setSound(sound,!withSound);}
 };
 const pickVideo=()=>{
  videoRaf=0;
@@ -92,7 +114,32 @@ const scheduleVideo=()=>{if(!videoRaf)videoRaf=requestAnimationFrame(pickVideo);
 if('IntersectionObserver' in window){
  videoObserver=new IntersectionObserver(scheduleVideo,{rootMargin:'0px 0px -45% 0px',threshold:[0,.1,.25,.5,.75,1]});
 }
-const refreshVideo=()=>{videoObserver?.disconnect();feed.querySelectorAll('[data-arc-video-id]').forEach(box=>videoObserver?.observe(box));scheduleVideo();};
+// Legacy watch URLs do not encode aspect ratio. Only probe videos near the viewport,
+ // with one request at a time; the server caches thumbnail-derived results.
+const formatCache=new Map();let formatBusy=false;
+const refreshFormats=async()=>{
+ if(formatBusy||document.hidden)return;
+ const pending=Array.from(app.querySelectorAll('[data-arc-video-format="unknown"]')).filter(box=>{
+  const r=box.getBoundingClientRect();return r.bottom>-180&&r.top<window.innerHeight+180;
+ });
+ if(!pending.length)return;
+ const box=pending[0],id=box.dataset.arcVideoId,post=Number(box.dataset.arcVideoPost);
+ box.dataset.arcVideoFormat='checked';
+ formatBusy=true;
+ try{
+  let orientation=formatCache.get(id);
+  if(!orientation&&post>0){
+   const data=await api('post/'+post+'/video-format');
+   orientation=['portrait','landscape'].includes(data.orientation)?data.orientation:'unknown';
+   formatCache.set(id,orientation);
+  }
+  if(orientation==='portrait'&&box.isConnected){box.classList.add('is-vertical');scheduleVideo();}
+ }catch(_){/* Leave a normal player when the thumbnail is unavailable. */}
+ finally{formatBusy=false;refreshFormats();}
+};
+const refreshVideo=()=>{videoObserver?.disconnect();feed.querySelectorAll('[data-arc-video-id]').forEach(box=>videoObserver?.observe(box));refreshPhotos();refreshFormats();scheduleVideo();};
+window.addEventListener('scroll',refreshFormats,{passive:true});
+window.addEventListener('resize',refreshFormats,{passive:true});
 window.addEventListener('scroll',scheduleVideo,{passive:true});
 window.addEventListener('resize',scheduleVideo,{passive:true});
 document.addEventListener('visibilitychange',scheduleVideo);
@@ -151,7 +198,7 @@ const showDeepPost=async()=>{
  feed.before(holder);
  try{
   const post=await api('post/'+Number(deepPost));cardCache.set('community:'+post.id,post);
-  holder.innerHTML='<h3>Vybraný příspěvek</h3>'+card(post);
+  holder.innerHTML='<h3>Vybraný příspěvek</h3>'+card(post);refreshPhotos();refreshFormats();
  }catch(e){holder.innerHTML='<p class="arc-live-card">'+esc(e.message||'Příspěvek není dostupný.')+'</p>';}
 };
 
@@ -300,7 +347,7 @@ app.addEventListener('click',async e=>{
  if(sound){const box=sound.closest('[data-arc-video-id]');
   if(box!==currentVideo)return;
   const frame=box.querySelector('iframe');
-  if(frame?.contentWindow){const muted=sound.dataset.muted==='1';frame.contentWindow.postMessage(JSON.stringify({event:'command',func:muted?'unMute':'mute',args:[]}), 'https://www.youtube-nocookie.com');sound.dataset.muted=muted?'0':'1';sound.textContent=muted?'🔊':'🔇';sound.setAttribute('aria-label',muted?'Ztišit video':'Zapnout zvuk videa');}
+  if(frame?.contentWindow){const muted=sound.dataset.muted==='1';frame.contentWindow.postMessage(JSON.stringify({event:'command',func:muted?'unMute':'mute',args:[]}), 'https://www.youtube-nocookie.com');setSound(sound,!muted);}
   return;}
  const commentLike=e.target.closest('[data-arc-comment-like]');
  if(commentLike){const card=commentLike.closest('[data-arc-card]');if(!card)return;commentLike.disabled=true;

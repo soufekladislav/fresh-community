@@ -83,7 +83,7 @@ final class ARC_Wall {
           'body'=>wp_strip_all_tags($p->post_content),'visibility'=>$scope,
           'url'=>$scope==='public'?add_query_arg('arc_post',(int)$p->ID,ARC_Config::app_url()):'',
           'image'=> $privateMedia?ARC_Wall_Private_Media::url((int)$p->ID):($scope==='public'?self::photo($imageId,$author):''),
-          'video'=>$video,'date'=>get_post_time('c',true,$p),
+          'video'=>$video,'video_orientation'=>self::video_orientation((int)$p->ID,$video),'date'=>get_post_time('c',true,$p),
           'can_edit'=>$viewer===$author || ($viewer && user_can($viewer,'manage_options')),
           'comments_enabled'=>!metadata_exists('post',$p->ID,'_arc_comments_enabled') || get_post_meta($p->ID,'_arc_comments_enabled',true)!=='0',
           'saved'=>$viewer>0?self::saved($viewer,'community',(int)$p->ID):false,
@@ -163,6 +163,75 @@ final class ARC_Wall {
         $history[]=time();set_transient($key,$history,HOUR_IN_SECONDS);
         ARC_Notifications::social_post($uid,(int)$id,$scope);
         return self::post_payload(get_post($id),$uid);
+    }
+    public static function youtube_id(string $url): string {
+        $parts=wp_parse_url($url);if(!is_array($parts))return '';
+        $host=strtolower((string)($parts['host']??''));$path=(string)($parts['path']??'');$id='';
+        if($host==='youtu.be')$id=explode('/',trim($path,'/'))[0]??'';
+        elseif(in_array($host,['youtube.com','www.youtube.com','m.youtube.com','www.youtube-nocookie.com'],true)){
+            if($path==='/watch'){parse_str((string)($parts['query']??''),$q);$id=is_string($q['v']??null)?$q['v']:'';}
+            elseif(preg_match('~^/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})(?:/|$)~',$path,$m))$id=$m[1];
+        }
+        return preg_match('/^[A-Za-z0-9_-]{11}$/D',$id)?$id:'';
+    }
+    public static function video_orientation(int $post,string $url): string {
+        $id=self::youtube_id($url);if(!$id)return '';
+        if(str_starts_with((string)wp_parse_url($url,PHP_URL_PATH),'/shorts/'))return 'portrait';
+        $known=get_post_meta($post,'_arc_video_orientation',true);
+        if(is_array($known)&&($known['id']??'')===$id&&in_array($known['orientation']??'',['portrait','landscape'],true))return $known['orientation'];
+        $cached=get_transient('arc_video_format_'.$id);
+        return in_array($cached,['portrait','landscape'],true)?$cached:'';
+    }
+    /** Infer a pillarboxed portrait from a bounded YouTube thumbnail, not a second video player.
+     * Symmetrical dark side bands plus a sufficiently textured central image are required.
+     * Unknown/dark thumbnails retain the safe landscape fallback. */
+    public static function thumbnail_orientation(int $width,int $height,callable $pixel): string {
+        if($width<32||$height<32)return 'unknown';
+        if($height>$width)return 'portrait';
+        $bands=[];$central=0;$samples=0;
+        for($i=0;$i<32;$i++){
+            $dark=0;
+            for($j=0;$j<12;$j++){
+                $x=(int)floor(($i+.5)*$width/32);$y=(int)floor((.23+($j+.5)*.54/12)*$height);
+                $rgb=$pixel($x,$y);
+                $isDark=max($rgb[0],$rgb[1],$rgb[2])<=26;
+                if($isDark)$dark++;
+                if($i>=12&&$i<20){$samples++;if(!$isDark)$central++;}
+            }
+            $bands[]=$dark>=11;
+        }
+        if($samples===0||$central/$samples<.72)return 'unknown';
+        $left=0;$right=0;
+        while($left<16&&$bands[$left])$left++;
+        while($right<16&&$bands[31-$right])$right++;
+        if($left>=5&&$right>=5&&abs($left-$right)<=3&&32-$left-$right<=20)return 'portrait';
+        if($left<=2&&$right<=2)return 'landscape';
+        return 'unknown';
+    }
+    public static function probe_video_orientation(int $post,string $url): string {
+        $known=self::video_orientation($post,$url);if($known)return $known;
+        $id=self::youtube_id($url);if(!$id)return 'unknown';
+        $key='arc_video_format_'.$id;
+        if(get_transient($key)==='unknown'||!function_exists('imagecreatefromstring'))return 'unknown';
+        // Fixed HTTPS host and validated ID; cache even inconclusive thumbnails to avoid repeated fetches.
+        $lock=$key.'_lock';if(get_transient($lock))return 'unknown';
+        set_transient($lock,1,30);
+        $orientation='unknown';
+        try{
+            $response=wp_safe_remote_get('https://i.ytimg.com/vi/'.$id.'/hqdefault.jpg',['timeout'=>4,'redirection'=>0,'limit_response_size'=>350000]);
+            if(!is_wp_error($response)&&wp_remote_retrieve_response_code($response)===200){
+                $bytes=wp_remote_retrieve_body($response);$size=@getimagesizefromstring($bytes);
+                if($size&&$size[0]<=1920&&$size[1]<=1920&&($size[2]??0)===IMAGETYPE_JPEG){
+                    $image=@imagecreatefromstring($bytes);
+                    if($image){
+                        $orientation=self::thumbnail_orientation(imagesx($image),imagesy($image),static function($x,$y)use($image){$c=imagecolorat($image,$x,$y);return [($c>>16)&255,($c>>8)&255,$c&255];});
+                        imagedestroy($image);
+                    }
+                }
+            }
+            set_transient($key,$orientation,$orientation==='unknown'?DAY_IN_SECONDS:7*DAY_IN_SECONDS);
+        }finally{delete_transient($lock);}
+        return $orientation;
     }
     public static function allowed_video(string $url): bool {
         if(!wp_http_validate_url($url)) return false;

@@ -9,7 +9,7 @@ final class ARC_Live_API {
           ['GET','/live/people',$public,'people'],['GET','/live/profile/(?P<id>\d+)',$public,'profile'],
           ['GET','/live/notifications',$logged,'notifications'],['POST','/live/notifications/read',$canwrite,'notifications_read'],['POST','/live/notifications/delete',$canwrite,'notifications_delete'],
           ['GET','/live/requests',$logged,'requests'],['GET','/live/sent',$logged,'sent'],['GET','/live/friends',$logged,'friends'],['GET','/live/search',$logged,'search'],['GET','/live/directory',$logged,'directory'],['POST','/live/invite',$canwrite,'invite'],['POST','/live/invite-link',$canwrite,'invite_link'],['POST','/live/invite/accept-link',$canwrite,'invite_accept_link'],['POST','/live/avatar',$canwrite,'avatar'],['POST','/live/relations',$canwrite,'relations'],
-          ['GET','/live/feed',$public,'feed'],['GET','/live/post/(?P<id>\d+)',$public,'single_post'],['POST','/live/posts',$canwrite,'create'],
+          ['GET','/live/feed',$public,'feed'],['GET','/live/post/(?P<id>\d+)',$public,'single_post'],['GET','/live/post/(?P<id>\d+)/video-format',$public,'video_format'],['POST','/live/posts',$canwrite,'create'],
           ['DELETE','/live/posts/(?P<id>\d+)',$canwrite,'delete'],
           ['POST','/live/posts/(?P<id>\d+)/edit',$canwrite,'edit'],
           ['POST','/live/items/(?P<type>community|article)/(?P<id>\d+)/save',$canwrite,'save'],
@@ -67,6 +67,11 @@ final class ARC_Live_API {
         $p=get_post(absint($r['id']));
         if(!$p instanceof WP_Post || !ARC_Wall::can_read($p,get_current_user_id()))return self::err('Příspěvek není dostupný.',404);
         return ARC_Wall::post_payload($p,get_current_user_id());
+    }
+    public static function video_format(WP_REST_Request $r): array|WP_Error {
+        self::fresh();$post=get_post(absint($r['id']));
+        if(!$post instanceof WP_Post||!ARC_Wall::can_read($post,get_current_user_id()))return self::err('Příspěvek není dostupný.',404);
+        return ['orientation'=>ARC_Wall::probe_video_orientation((int)$post->ID,(string)get_post_meta($post->ID,'_arc_video',true))];
     }
     public static function create(WP_REST_Request $r): array|WP_Error {self::fresh();return ARC_Wall::create(get_current_user_id(),$r);}
     public static function delete(WP_REST_Request $r): array|WP_Error {

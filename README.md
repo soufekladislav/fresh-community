@@ -106,3 +106,6 @@ Výchozí celkový denní výdej: zaokrouhlené NNR 2023 Appendix 4 Table 6 (25�
 
 ### Buď FIT 0.3.5
 Aktualizace preferencí ukládá frontu dat k nahrazení, původní plán zůstává až do úspěchu. Při změně vyloučených potravin se staré návrhy skryjí (nesmažou). Nové sloupce refresh_json a hidden_json přes dbDelta. Jednoduché šipky a uživatelské stavy; technická diagnostika v Nastavení > Buď FIT. Serverový CLI CRON nezávisle každou minutu: `wp eval 'AR_Bud_Fit::tick();'` s flock; původní WP-Cron zůstává jako fallback. Známé terminální chyby omezeně opakujeme s backoff, nejasný timeout vyžaduje ruční retry. Limit čtyř požadavků/den zachován. Polling rozpozná i nahrazení kompletního plánu. AI Engine beze změny. Produkční zátěžový test je nutný před širší propagací.
+
+### Fresh Community 0.2.30
+Zeď: portrétní fotografie ve čtverci s nezkráceným originálem a rozmazaným pozadím. Shorts a rozpoznaná výšková YouTube videa používají stejný čtverec a jediný přehrávač s rozmazaným statickým náhledem. Starší watch odkazy se detekují z náhledu pouze při viditelnosti, s cache a kontrolou oprávnění příspěvku. Nejednoznačné náhledy zůstávají v původním přehrávači. SVG sdílení a zvuk, stav zvuku v aria-pressed. Bez změn navigace, členství, oprávnění nebo dat příspěvků.

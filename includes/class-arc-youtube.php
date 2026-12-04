@@ -493,6 +493,21 @@ final class ARC_YouTube {
         update_post_meta($id,'_arc_yt_status','published');
         delete_post_meta($id,'_arc_yt_session');delete_post_meta($id,'_arc_yt_offset');
         delete_post_meta($id,'_arc_yt_last_error');
+        $orientation='';
+        if(is_file($path)&&is_readable($path)){
+            try{
+                require_once ABSPATH.'wp-admin/includes/media.php';
+                $meta=wp_read_video_metadata($path);
+                if(is_array($meta)&&!empty($meta['width'])&&!empty($meta['height'])){
+                    $width=(int)$meta['width'];$height=(int)$meta['height'];
+                    // A stored portrait is reliable unless explicit rotation is 90/270 degrees.
+                    $rotation=(int)($meta['rotate']??$meta['rotation']??0);
+                    if(abs($rotation)%180===90){[$width,$height]=[$height,$width];}
+                    // For a landscape-coded phone recording without a rotation field, let the thumbnail decide.
+                    if($height>$width)$orientation='portrait';
+                }
+            }catch(Throwable $e){/* Thumbnail fallback; never interfere with completed upload. */}
+        }
         @unlink($path);
         $p=get_post($id);if(!$p)return;
         $uid=(int)$p->post_author;
@@ -504,6 +519,7 @@ final class ARC_YouTube {
         if(!is_wp_error($wall)){
             update_post_meta($wall,'_arc_audience',$visibility);
             update_post_meta($wall,'_arc_video','https://www.youtube.com/watch?v='.$ytid);
+            if($orientation)update_post_meta($wall,'_arc_video_orientation',['id'=>$ytid,'orientation'=>$orientation]);
             update_post_meta($wall,'_arc_comments_enabled','1');
             update_post_meta($id,'_arc_yt_wall_post_id',(int)$wall);
         }

@@ -357,3 +357,36 @@
 .arc-live .arc-post-video button.arc-video-sound[hidden]{display:none!important}
 .arc-live .arc-repost-article .arc-repost-cover img{height:240px!important}
 @media(max-width:680px){.arc-live .arc-repost-article .arc-repost-cover img{height:auto!important;aspect-ratio:16/10}}
+
+/* 0.2.30 — portrait media square, static blurred fill, no crop of the original photo.
+   Landscape images and ordinary landscape videos retain their original presentation. */
+.arc-live .arc-live-entry .arc-post-media[data-arc-wall-photo].is-portrait,
+.arc-live .arc-live-entry .arc-post-video.is-vertical{
+ position:relative!important;isolation:isolate;box-sizing:border-box!important;
+ width:100%!important;max-width:560px!important;aspect-ratio:1/1!important;height:auto!important;
+ margin:12px auto!important;overflow:hidden!important;border-radius:10px!important;background:#222;
+}
+.arc-live .arc-live-entry .arc-post-media[data-arc-wall-photo].is-portrait::before,
+.arc-live .arc-live-entry .arc-post-video.is-vertical::before{
+ content:"";position:absolute;inset:-12px;z-index:-1;background-image:var(--arc-media-blur);
+ background-position:center;background-repeat:no-repeat;background-size:cover;
+ filter:blur(22px);transform:scale(1.12);pointer-events:none;
+}
+.arc-live .arc-live-entry .arc-post-media[data-arc-wall-photo].is-portrait>img{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-height:100%!important;object-fit:contain!important;margin:0!important;
+}
+.arc-live .arc-live-entry .arc-post-video.is-vertical::before{background-size:auto 250%}
+.arc-live .arc-live-entry .arc-post-video.is-vertical .arc-video-stage{inset:0 21.875%;overflow:hidden}
+.arc-live .arc-live-entry .arc-post-video.is-vertical .arc-video-stage>button img{object-fit:cover;opacity:1}
+.arc-live .arc-post-video button.arc-video-sound{
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ padding:0!important;line-height:1!important;letter-spacing:0!important;
+ border:1px solid #ffffffa6!important;width:38px!important;height:38px!important;
+}
+.arc-live .arc-post-video.is-vertical button.arc-video-sound{inset:auto 10px 10px auto!important}
+.arc-live .arc-post-video button.arc-video-sound svg{
+ display:block!important;width:20px!important;height:20px!important;min-width:0!important;
+ margin:0!important;padding:0!important;flex:none!important;pointer-events:none;
+}
+.arc-live .arc-post-video button.arc-video-sound[hidden]{display:none!important}

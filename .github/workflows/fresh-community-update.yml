@@ -23,6 +23,8 @@ jobs:
           find assets -name '*.js' -print0 | xargs -0 -n 1 node --check
           find apps -name '*.php' -print0 | xargs -0 -n 1 php -l
           find apps -name '*.js' -print0 | xargs -0 -n 1 node --check
+      - name: Wall media regression tests
+        run: php tests/arc-wall-media-test.php
       - name: Directory regression tests
         run: php tests/arc-people-directory-test.php
       - name: Premium entitlement regression tests
@@ -56,7 +58,7 @@ jobs:
               for n in z.namelist(): assert z.read(n)==(root/n.split('/',1)[1]).read_bytes()
           for old in d.glob('fresh-community-*.zip'):
               if old!=p: old.unlink()
-          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Veřejná nabídka Premium: aplikace, ceny a vstup do komunity '+v),ensure_ascii=False,indent=2)+'\n')
+          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Zeď: čtvercové portrétní fotografie a videa s rozmazaným náhledem, nové ikony sdílení a zvuku '+v),ensure_ascii=False,indent=2)+'\n')
           app=root/'apps/ar-jidelnicek'
           av=re.search(r'^\s*\*\s*Version:\s*(\d+\.\d+\.\d+)\s*$',(app/'ar-jidelnicek.php').read_text(),re.M)[1]
           assert "define('AR_BUD_FIT_VERSION','"+av+"')" in (app/'ar-jidelnicek.php').read_text()
