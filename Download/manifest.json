@@ -1,7 +1,7 @@
 {
   "slug": "fresh-community",
-  "version": "0.2.29",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.29.zip",
-  "sha256": "04565f3b2731ccde47d70d1ea2c6094f7c7d0be9acf7a62957074d3745f3c5f2",
-  "changelog": "Veřejná nabídka Premium: aplikace, ceny a vstup do komunity 0.2.29"
+  "version": "0.2.30",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.30.zip",
+  "sha256": "b0cd37fc5a46d3163bbe17523fb51bba7626709805d40889745435951424b424",
+  "changelog": "Zeď: čtvercové portrétní fotografie a videa s rozmazaným náhledem, nové ikony sdílení a zvuku 0.2.30"
 }
