@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');const {evaluate,status}=require('../assets/app.js');
+const rules='Nov-Feb 09:00-16:00; Mar-Oct 09:00-18:00; Dec 24 09:00-14:00';
+assert.equal(evaluate(rules,'Dec',4,'Fr',600).open,true);
+assert.equal(evaluate(rules,'Dec',4,'Fr',960).open,false);
+assert.equal(evaluate(rules,'Dec',24,'Th',900).open,false);
+assert.equal(evaluate(rules,'Jun',4,'Th',1000).open,true);
+assert.equal(evaluate('Mo-Fr 09:00-17:00; PH off','Dec',4,'Fr',600),null);
+assert.equal(evaluate('Dec 09:00-16:00','Jun',4,'Th',600),null);
+assert.equal(evaluate('24/7','Jun',4,'Th',600).open,true);
+assert.equal(status({country:'CZ',hours:'Dec 09:00-16:00',seed_checked:'2026-12-04'},new Date('2026-12-04T08:30:00Z')).open,true);
+assert.equal(status({country:'CZ',hours:'Dec 09:00-16:00',seed_checked:'2026-01-01'},new Date('2026-12-04T08:30:00Z')),null);
+console.log('PASS 9 opening-hours assertions');
