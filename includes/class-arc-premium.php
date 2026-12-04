@@ -311,7 +311,7 @@ final class ARC_Premium {
     public static function render(): string {
         wp_enqueue_style('arc-premium',ARC_URL.'assets/premium.css',[],ARC_VERSION);
         $uid=get_current_user_id();$paid=self::has_membership($uid);$preview=!$paid && $uid && user_can($uid,'manage_options');
-        $apps=self::apps();$p=self::product();$ready=self::sale_ready()&&self::sales_enabled();
+        $apps=array_values(array_filter(self::apps(), static fn($app)=>($app['key']??'')!=='ar-kalkulacka'));$p=self::product();$ready=self::sale_ready()&&self::sales_enabled();
         $out='<section class="arc-premium-hub arc-premium-v2">';
         if(!$paid && class_exists('Fresh_Subscriptions') && method_exists('Fresh_Subscriptions','return_panel')){
             $panel=Fresh_Subscriptions::return_panel(self::product_id());
