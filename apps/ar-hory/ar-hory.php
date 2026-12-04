@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Adrenaline Hory – Premium
  * Description: Mapa českých skiareálů, webkamery a ověřené sněhové zpravodajství. Samostatná aplikace pro Fresh Community Premium.
- * Version: 0.2.5
+ * Version: 0.2.6
  * Requires at least: 6.3
  * Requires PHP: 8.0
  * Author: Fresh Crackers
@@ -18,7 +18,7 @@
 defined('ABSPATH') || exit;
 
 final class ARH_Hory {
-    public const VERSION = '0.2.5';
+    public const VERSION = '0.2.6';
     private const CPT = 'arh_resort';
     private const CRON = 'arh_update_feeds_hourly';
     private const FIELDS = [
@@ -53,7 +53,7 @@ final class ARH_Hory {
     }
 
     public static function upgrade(): void {
-        if (get_option('arh_version') !== self::VERSION) { self::seed_resorts(); ARH_Data::seed(); ARH_Extras::seed(); ARH_Live::seed(); ARH_Gallery::seed(); update_option('arh_version',self::VERSION,false); }
+        if (get_option('arh_version') !== self::VERSION) { self::seed_resorts(); ARH_Data::seed(); ARH_Extras::seed(); ARH_Live::seed(); ARH_Gallery::seed(); ARH_Prices::seed(); ARH_Gallery::seed_026(); update_option('arh_version',self::VERSION,false); }
         ARH_Data::schedule(); ARH_Enrich::schedule(); ARH_Terrain::schedule(); ARH_Live::schedule(); ARH_Gallery::schedule();
         if(!wp_next_scheduled(self::CRON))wp_schedule_event(time()+300,'hourly',self::CRON);
     }
@@ -62,7 +62,7 @@ final class ARH_Hory {
         self::register_type();
         self::seed_resorts();
         self::ensure_page();
-        ARH_Data::seed(); ARH_Extras::seed(); ARH_Live::seed(); ARH_Gallery::seed(); ARH_Data::schedule(); ARH_Enrich::schedule(); ARH_Terrain::schedule(); ARH_Live::schedule(); ARH_Gallery::schedule();
+        ARH_Data::seed(); ARH_Extras::seed(); ARH_Live::seed(); ARH_Gallery::seed(); ARH_Prices::seed(); ARH_Gallery::seed_026(); ARH_Data::schedule(); ARH_Enrich::schedule(); ARH_Terrain::schedule(); ARH_Live::schedule(); ARH_Gallery::schedule();
         if (!wp_next_scheduled(self::CRON)) {
             wp_schedule_event(time() + 300, 'hourly', self::CRON);
         }
@@ -494,6 +494,7 @@ require_once __DIR__.'/includes/extras.php';
 require_once __DIR__.'/includes/updates.php';
 require_once __DIR__.'/includes/live.php';
 require_once __DIR__.'/includes/gallery.php';
+require_once __DIR__.'/includes/prices.php';
 ARH_Updates::boot();
 register_activation_hook(__FILE__, ['ARH_Hory','activate']);
 register_deactivation_hook(__FILE__, ['ARH_Hory','deactivate']);

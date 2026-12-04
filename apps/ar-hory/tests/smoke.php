@@ -78,3 +78,12 @@ $parsed=ARH_Gallery::parse(['query'=>['pages'=>[$photo]]]);check(count($parsed)=
 $photo['title']='File:Portrait at ski slope.jpg';check(ARH_Gallery::parse(['query'=>['pages'=>[$photo]]])===[],'gallery skips portrait');
 $photo['title']='File:Town hall.jpg';$photo['imageinfo'][0]['extmetadata']['Categories']['value']='Town halls';check(ARH_Gallery::parse(['query'=>['pages'=>[$photo]]])===[],'gallery rejects unrelated nearby photo');
 check(count(ARH_Gallery::flachau_photos())===3&&ARH_Gallery::flachau_photos()[0]['author']==='Vitold Muratov','curated Flachau photos with credits');
+$season=ARH_Prices::season();
+$tariff=[['context'=>'Online','scope'=>'Zimní sezóna '.$season,'rows'=>[['Doba','Dospělí','Děti'],['1 den (9-17)','740 Kč','560 Kč'],['2 dny','1 460 Kč','1 100 Kč'],['4 hodiny','640 Kč','480 Kč']]],['context'=>'Pokladna','scope'=>'Zimní sezóna '.$season,'rows'=>[['Doba','Dospělí','Děti'],['1 den','810 Kč','610 Kč']]]];
+$p=ARH_Prices::parse($tariff,'CZ','Zima '.$season);check(count($p['rows']??[])===3,'structured online and cash prices, excludes hourly rates');
+check($p['rows'][0]['adult']==='740 CZK'&&$p['rows'][0]['child']==='560 CZK','adult and child price matched');
+check(ARH_Prices::parse($tariff,'CZ','Zima 2020/21')===null,'structured stale season rejected');
+check(ARH_Prices::parse([['context'=>'Léto','rows'=>$tariff[0]['rows']]],'CZ','Zima '.$season)===null,'summer tariff excluded');
+check(ARH_Prices::parse([['context'=>'Online','rows'=>[['Doba','Dospělí'],['1 den','740 Kč'],['1 den','810 Kč']]]],'CZ','Zima '.$season)===null,'ambiguous unlabeled tariffs rejected');
+check(ARH_Prices::duration('1 den (9-17)')===1&&ARH_Prices::duration('5/7 dnů')===null,'exact duration only');
+check(ARH_Prices::related('tickets.snow-space.com','snow-space.com')&&!ARH_Prices::related('fake-snow-space.com','snow-space.com'),'related price source domain');

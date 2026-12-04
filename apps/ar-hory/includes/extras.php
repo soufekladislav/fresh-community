@@ -85,7 +85,8 @@ final class ARH_Extras {
         foreach($d->getElementsByTagName('table') as $t){
             $rows=[];foreach($t->getElementsByTagName('tr') as $r){$cells=[];foreach($r->childNodes as $cell)if($cell instanceof DOMElement&&in_array(strtolower($cell->tagName),['td','th'],true)){$cells[]=self::clean($cell->textContent);if((int)$cell->getAttribute('colspan')>1)$cells=array_merge($cells,array_fill(0,min(10,(int)$cell->getAttribute('colspan')-1),''));}if($cells)$rows[]=$cells;}
             $h=$xp->query('preceding::*[self::h2 or self::h3 or self::h4][1]',$t);$context=$h&&$h->length?self::clean($h->item(0)->textContent):'';
-            if($rows)$tables[]=['rows'=>$rows,'context'=>$context];
+            $scope=[]; $heads=$xp->query('preceding::*[self::h1 or self::h2 or self::h3 or self::h4]',$t);if($heads){for($i=max(0,$heads->length-5);$i<$heads->length;$i++)$scope[]=self::clean($heads->item($i)->textContent);}
+            if($rows)$tables[]=['rows'=>$rows,'context'=>$context,'scope'=>implode(' · ',$scope)];
         }return $tables;
     }
     /** Accept explicit currency and one price, not ranges, deposit or multi-day amounts. */
@@ -128,12 +129,15 @@ final class ARH_Extras {
         return ['text'=>array_key_first($prices).' · 1 den / dospělý','note'=>'Orientační cena; dostupnost a termín ověř v ceníku.','season'=>$season];
     }
     public static function refresh_price(int $id,string $official):void {
-        $url=(string)get_post_meta($id,'_arh_price_url',true);if(!$url||self::host($url)!==self::host($official))return;
+        $url=(string)get_post_meta($id,'_arh_price_url',true);if(!$url)$url=(string)get_post_meta($id,'_arh_skipass_url',true);if(!$url||!ARH_Prices::related(self::host($url),self::host($official)))return;
         if(!preg_match('~^https://~i',$url)||preg_match('~\.(pdf|jpg|png)(?:\?|$)~i',$url))return;
         $r=self::fetch($url,1600000);if(!$r)return;
         $d=self::doc($r['body']);if(!$d)return;
-        $p=self::parse_price(self::tables($d),(string)get_post_meta($id,'_arh_country',true)?:'CZ',self::host($url),self::clean($d->textContent));
+        $tables=self::tables($d);$country=(string)get_post_meta($id,'_arh_country',true)?:'CZ';$text=self::clean($d->textContent);
+        $p=ARH_Prices::parse($tables,$country,$text);
+        if(!$p&&in_array(self::host($url),['klinovec.cz','matterhornparadise.ch','valthorens.com'],true))$p=self::parse_price($tables,$country,self::host($url),$text);
         if(!$p){update_post_meta($id,'_arh_price_error','Ceník nemá jednoznačnou aktuální denní cenu.');return;}
+        $old=get_post_meta($id,'_arh_auto_price',true);if(is_array($old)&&!empty($old['rows'])&&empty($p['rows'])&&($old['season']??'')===($p['season']??''))return;
         $p['url']=$url;$p['checked_at']=gmdate('c');update_post_meta($id,'_arh_auto_price',$p);delete_post_meta($id,'_arh_price_error');
     }
     public static function parse_news(string $xml,string $official):array {

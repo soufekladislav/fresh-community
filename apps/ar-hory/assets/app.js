@@ -61,6 +61,14 @@
     return t + ' · model';
   }
 
+  function photoValid(p){return p&&/^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\//i.test(p.image||'')&&/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(p.source||'')&&p.author&&p.license;}
+  function priceFor(r){
+    if(r.skipass_price&&r.skipass_price_date)return {text:r.skipass_price,note:'Platnost: '+r.skipass_price_date,url:r.price_url||r.skipass_url};
+    const data=r.auto_price;if(!data||!data.text)return null;
+    const now=new Date(), y=now.getFullYear()-(now.getMonth()<6?1:0), season=y+'/'+String(y+1).slice(-2);
+    if(data.season&&data.season!==season&&data.season!==y+'/'+(y+1))return null;
+    return data;
+  }
   function start(root) {
     const dataTag = $(root,'[data-arh-data]');
     let records = [];
@@ -78,7 +86,14 @@
     let selected = null; let map = null; let pisteMap = null; let pisteObserver = null; const marks = new Map(); let matches = resorts;
 
     Object.entries(COUNTRIES).forEach(([code,name])=>{ const opt=element('option','',name); opt.value=code; country.append(opt); });
-    [...new Set(resorts.map(r => r.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'cs')).forEach(name => { const opt = element('option','',name); opt.value=name; region.append(opt); });
+    function updateRegions() {
+      const previous=region.value;
+      const names=[...new Set(resorts.filter(r=>!country.value||r.country===country.value).map(r=>r.region).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'cs'));
+      region.replaceChildren();const all=element('option','','Všechna pohoří');all.value='';region.append(all);
+      names.forEach(name=>{const opt=element('option','',name);opt.value=name;region.append(opt);});
+      region.value=names.includes(previous)?previous:'';
+    }
+    updateRegions();
 
     function updateDetails(r) {
       if(pisteObserver){pisteObserver.disconnect();pisteObserver=null;} if(pisteMap){pisteMap.remove();pisteMap=null;}
@@ -191,15 +206,18 @@
         if(rail.childElementCount){panel.append(rail);detail.append(panel);}
       }
       const mapPanel=element('section','arh-panel arh-panel-links');mapPanel.append(element('h3','arh-section-title','Mapa sjezdovek'));const pisteNode=element('div','arh-piste-map');mapPanel.append(pisteNode,element('p','arh-panel-copy','Mapované tratě a lanovky; barvy označují obtížnost, nikoli otevřenost.'));const original=link('Oficiální plán sjezdovek',r.piste_url,'arh-action');if(original)mapPanel.append(original);detail.append(mapPanel);
-      const drawPistes=()=>{if(!pisteNode.isConnected||typeof window.L==='undefined')return;pisteMap=L.map(pisteNode,{scrollWheelZoom:false,zoomControl:true,attributionControl:true,minZoom:11,maxZoom:17,maxBounds:[[r.lat-.18,r.lng-.25],[r.lat+.18,r.lng+.25]]}).setView([r.lat,r.lng],13);pisteMap.attributionControl.setPrefix(false);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap contributors'}).addTo(pisteMap);L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.opensnowmap.org/">OpenSnowMap</a> (CC BY-SA)'}).addTo(pisteMap);L.circleMarker([r.lat,r.lng],{radius:5,color:'#e40058'}).addTo(pisteMap);};
+      const drawPistes=()=>{if(!pisteNode.isConnected||typeof window.L==='undefined')return;pisteMap=L.map(pisteNode,{scrollWheelZoom:true,zoomControl:true,attributionControl:true,minZoom:11,maxZoom:17,maxBounds:[[r.lat-.18,r.lng-.25],[r.lat+.18,r.lng+.25]]}).setView([r.lat,r.lng],13);pisteMap.attributionControl.setPrefix(false);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap contributors'}).addTo(pisteMap);L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · <a href="https://www.opensnowmap.org/">OpenSnowMap</a> (CC BY-SA)'}).addTo(pisteMap);L.circleMarker([r.lat,r.lng],{radius:5,color:'#e40058'}).addTo(pisteMap);};
       if('IntersectionObserver' in window){pisteObserver=new IntersectionObserver(entries=>{if(pisteNode.isConnected&&entries.some(e=>e.isIntersecting)){pisteObserver.disconnect();pisteObserver=null;drawPistes();}},{rootMargin:'100px'});pisteObserver.observe(pisteNode);}else requestAnimationFrame(drawPistes);
-      const manualPrice=r.skipass_price&&r.skipass_price_date;
-      const priceData=manualPrice?{text:r.skipass_price,note:'Platnost: '+r.skipass_price_date,url:r.price_url||r.skipass_url}:r.auto_price;
+      const priceData=priceFor(r);
       if(priceData&&priceData.text){
         const price=element('section','arh-panel arh-panel-links arh-price');price.append(element('h3','arh-section-title','Orientační cena skipasu'),element('strong','arh-price-value',priceData.text));
+        if(Array.isArray(priceData.rows)&&priceData.rows.length){
+          const table=element('table','arh-price-table');const head=element('thead');const tr=element('tr');['Skipas / tarif','Dospělý','Mládež','Dítě','Senior'].forEach(x=>tr.append(element('th','',x)));head.append(tr);table.append(head);
+          const body=element('tbody');priceData.rows.slice(0,20).forEach(row=>{const line=element('tr');const label=element('td','',row.duration||'');if(row.context)label.append(element('small','',row.context));line.append(label);['adult','youth','child','senior'].forEach(k=>line.append(element('td','',row[k]||'—')));body.append(line);});table.append(body);const wrap=element('div','arh-price-scroll');wrap.append(table);price.append(wrap);
+        }
         if(priceData.note)price.append(element('p','arh-panel-copy',priceData.note));
         if(priceData.checked_at){const checked=Date.parse(priceData.checked_at);price.append(element('p','arh-panel-copy','Kontrola ceníku: '+fmtDt(priceData.checked_at)+(Date.now()-checked>7*86400000?' · Před nákupem ověř aktuální cenu.':'')));}
-        const a=link('Otevřít aktuální ceník',r.price_url||r.skipass_url,'arh-action arh-action-primary');if(a)price.append(a);detail.append(price);
+        const a=link('Otevřít aktuální ceník',priceData.url||r.price_url||r.skipass_url,'arh-action arh-action-primary');if(a)price.append(a);detail.append(price);
       }
       const news=Array.isArray(r.news)?r.news.filter(item=>item&&item.title&&item.url&&item.published_at&&Date.parse(item.published_at)>Date.now()-90*86400000).slice(0,1):[];
       if(r.facebook_url || r.instagram_url || news.length){
@@ -239,12 +257,17 @@
       const frag = document.createDocumentFragment();
       matches.forEach(r => {
         const card = element('button','arh-item' + (selected && selected.id === r.id ? ' is-active' : ''));
-        card.type='button'; card.dataset.id=r.id;
+        card.type='button'; card.dataset.id=r.id;card.setAttribute('aria-pressed',String(!!selected&&selected.id===r.id));
+        const photo=(Array.isArray(r.gallery)?r.gallery:[]).find(photoValid);
+        const manual=/^https:\/\//i.test(r.photo_url||'')?r.photo_url:null;
+        if(manual||photo){const cover=element('span','arh-item-cover');const img=element('img','arh-item-photo');img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{if(manual&&photo&&img.src!==photo.image){img.src=photo.image;credit.textContent=photo.author+' · '+photo.license+' · Wikimedia Commons';}else cover.remove();});const credit=element('small','arh-item-credit',manual?'Fotografie areálu':photo.author+' · '+photo.license+' · Wikimedia Commons');cover.append(img,credit);img.src=manual||photo.image;card.append(cover);}
+
         const top = element('div','arh-item-top');
         top.append(element('span','arh-item-name',r.name), statusBadge(r));
         const meta = element('div','arh-item-region',[COUNTRIES[r.country],r.region].filter(Boolean).join(' · '));
         const chips = element('div','arh-item-chips');
         if (r.snow_cm !== null && freshness(r).known && !freshness(r).stale) chips.append(verifiedChip(r.snow_cm + ' cm sněhu', true));
+        const listedPrice=priceFor(r);if(listedPrice)chips.append(verifiedChip(listedPrice.text,true));
         if(r.piste_km || r.terrain?.total_km)chips.append(verifiedChip((r.piste_km || r.terrain.total_km)+' km tratí',true));
         if (hasWeather(r)) chips.append(verifiedChip((r.weather.temperature ?? '—') + ' °C', true));
         if (r.station_snow && Date.parse(r.station_snow.observed_at)>Date.now()-72*3600000) chips.append(verifiedChip(r.station_snow.cm+' cm v okolí',true));
@@ -283,11 +306,11 @@
       renderList(); renderMap(); updateDetails(selected);
     }
 
-    [search,region,country].forEach(control => control.addEventListener(control===search ? 'input' : 'change', filter));
+    search.addEventListener('input',filter);region.addEventListener('change',filter);country.addEventListener('change',()=>{updateRegions();filter();});
     selected = resorts[0] || null; renderList(); updateDetails(selected);
     if (typeof window.L === 'undefined') { mapNode.hidden = true; fallback.hidden = false; return; }
     try {
-      map = L.map(mapNode,{scrollWheelZoom:false,zoomControl:true}).setView([49.85,15.25],7);
+      map = L.map(mapNode,{scrollWheelZoom:true,zoomControl:true}).setView([49.85,15.25],7);
       map.attributionControl.setPrefix(false);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:18, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>' }).addTo(map);
       renderMap(); requestAnimationFrame(() => map.invalidateSize());

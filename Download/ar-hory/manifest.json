@@ -1,7 +1,7 @@
 {
   "slug": "ar-hory",
-  "version": "0.2.5",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-hory/ar-hory-0.2.5.zip",
-  "sha256": "be28fa69ff448406e8e79f1b2d91cd33c036a712d58e645b0931df4c633e8de0",
-  "changelog": "Fotogalerie Wikimedia Commons, Flachau a dalších 10 rakouských středisek, odstranění duplicitních odkazů."
+  "version": "0.2.6",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/ar-hory/ar-hory-0.2.6.zip",
+  "sha256": "3543ed29411f2179f3b9c9d0bed2faa724c7d145308c78aed4c33f26014da5d6",
+  "changelog": "Kaskádové filtry, zoom kolečkem, miniatury areálů, strukturované ceníky skipasů."
 }

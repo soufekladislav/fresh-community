@@ -29,7 +29,7 @@ final class ARH_Gallery {
     }
     private static function query(array $q):?array {
         $q+=['action'=>'query','format'=>'json','formatversion'=>2,'prop'=>'imageinfo','iiprop'=>'url|mime|size|extmetadata','iiurlwidth'=>960,'iiextmetadatafilter'=>'Artist|Credit|Attribution|LicenseShortName|LicenseUrl|DateTimeOriginal|ImageDescription|Categories|Restrictions','maxlag'=>5];
-        $r=wp_safe_remote_get(self::API.'?'.http_build_query($q,'','&',PHP_QUERY_RFC3986),['timeout'=>12,'redirection'=>0,'limit_response_size'=>1600000,'user-agent'=>'AdrenalineHory/0.2.5 (https://adrenalinerace.eu/; contact: '.get_option('admin_email').')','headers'=>['Accept'=>'application/json']]);
+        $r=wp_safe_remote_get(self::API.'?'.http_build_query($q,'','&',PHP_QUERY_RFC3986),['timeout'=>12,'redirection'=>0,'limit_response_size'=>1600000,'user-agent'=>'AdrenalineHory/0.2.6 (https://adrenalinerace.eu/; contact: '.get_option('admin_email').')','headers'=>['Accept'=>'application/json']]);
         if(is_wp_error($r)||wp_remote_retrieve_response_code($r)!==200)return null;
         $j=json_decode(wp_remote_retrieve_body($r),true);return is_array($j)&&!isset($j['error'])?$j:null;
     }
@@ -42,9 +42,9 @@ final class ARH_Gallery {
                 if(!is_numeric($lat)||!is_numeric($lon)||abs((float)$lat)>90||abs((float)$lon)>180){update_post_meta($id,'_arh_gallery_checked',time());continue;}
                 $p=self::query(['generator'=>'geosearch','ggscoord'=>round((float)$lat,5).'|'.round((float)$lon,5),'ggsradius'=>2500,'ggsnamespace'=>6,'ggsprimary'=>'all','ggslimit'=>30]);
                 if($p===null){update_post_meta($id,'_arh_gallery_error','Commons API nedostupné');update_post_meta($id,'_arh_gallery_checked',time()-29*86400);continue;}
-                $images=self::parse($p);$old=get_post_meta($id,'_arh_gallery',true);$curated=get_post_meta($id,'_arh_gallery_curated',true);
+                $images=self::parse($p);if(!$images){$wide=self::query(['generator'=>'geosearch','ggscoord'=>round((float)$lat,5).'|'.round((float)$lon,5),'ggsradius'=>5000,'ggsnamespace'=>6,'ggsprimary'=>'all','ggslimit'=>50]);if($wide!==null)$images=self::parse($wide);}$old=get_post_meta($id,'_arh_gallery',true);$curated=get_post_meta($id,'_arh_gallery_curated',true);
                 if(!$curated&&$images)update_post_meta($id,'_arh_gallery',$images);
-                if(!$curated&&!$images&&is_array($old)&&$old)delete_post_meta($id,'_arh_gallery');
+                // Keep last known licensed images on a transient empty query.
                 update_post_meta($id,'_arh_gallery_checked',time());delete_post_meta($id,'_arh_gallery_error');
             }
             update_option('arh_gallery_log',gmdate('c').' · '.count($ids).' areálů',false);
@@ -55,6 +55,20 @@ final class ARH_Gallery {
     public static function flachau_photos():array {
         $rows=[['Flachau_4.Piste.jpg','Sjezdovka s výhledem na Dachstein','Vitold Muratov','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/','2011-12'],['Chair_lift_in_Flachau.jpg','Lanovka ve Flachau','Vitold Muratov','CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/','2013-12-31'],['Flachau_spacejet3.jpg','Osmisedačka Spacejet 3','Geri610','Public domain','https://commons.wikimedia.org/wiki/File:Flachau_spacejet3.jpg','2006-12-31']];
         $out=[];foreach($rows as [$file,$title,$author,$license,$licenseUrl,$date]){$hash=md5($file);$enc=rawurlencode($file);$out[]=['title'=>$title,'image'=>'https://upload.wikimedia.org/wikipedia/commons/thumb/'.$hash[0].'/'.substr($hash,0,2).'/'.$enc.'/960px-'.$enc,'source'=>'https://commons.wikimedia.org/wiki/File:'.$enc,'author'=>$author,'credit'=>'','license'=>$license,'license_url'=>$licenseUrl,'date'=>$date];}return $out;
+    }
+    public static function seed_026():void {
+        if(get_option('arh_gallery_seed_026'))return;
+        $rows=[
+            'klinovec'=>[['Jáchymov_Klínovec_lub_2023-02-01.jpg','Zimní sporty na Klínovci','Britta Beck','2023-02-01']],
+            'harrachov'=>[['Harrachov,_sníh.jpg','Zimní pohled v Harrachově','Aktron','2019-12-18']],
+        ];
+        foreach($rows as $slug=>$photos){$ids=get_posts(['post_type'=>'arh_resort','name'=>$slug,'post_status'=>'publish','fields'=>'ids','posts_per_page'=>1]);if(!$ids)continue;$id=(int)$ids[0];$old=get_post_meta($id,'_arh_gallery',true);$list=is_array($old)?$old:[];
+            foreach($photos as [$file,$title,$author,$date]){$hash=md5($file);$enc=rawurlencode($file);$source='https://commons.wikimedia.org/wiki/File:'.$enc;if(in_array($source,array_column($list,'source'),true))continue;$list[]=['title'=>$title,'image'=>'https://upload.wikimedia.org/wikipedia/commons/thumb/'.$hash[0].'/'.substr($hash,0,2).'/'.$enc.'/960px-'.$enc,'source'=>$source,'author'=>$author,'credit'=>'','license'=>'CC BY-SA 4.0','license_url'=>'https://creativecommons.org/licenses/by-sa/4.0/','date'=>$date];}
+            update_post_meta($id,'_arh_gallery',array_slice($list,0,5));
+            // Avoid losing curated photographs on a later refresh; unfilled profiles still use the automated queue.
+            update_post_meta($id,'_arh_gallery_curated',1);
+        }
+        update_option('arh_gallery_seed_026',1,false);
     }
     public static function seed():void {
         if(get_option(self::SEED))return;

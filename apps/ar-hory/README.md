@@ -111,3 +111,7 @@ Leaflet je open-source knihovna (BSD-2-Clause); při distribuci webu se Leaflet 
 
 ## 0.2.5
 Fotogalerie Wikimedia Commons (CC BY/BY-SA, autor a licence u snímku); samostatná od živých kamer. Fronta `arh_gallery_tick` dva areály za pět minut, obnovování po 30 dnech, žádné placené API. Výchozí fotografie Flachau ověřené na Commons; další fotky přibývají po spuštění cronu, relevance je heuristická. 11 nových rakouských profilů, bez přepisu existujících polí. Odstranění duplicitních sociálních odkazů.
+
+### 0.2.6
+Země omezuje nabídku pohoří; neplatná volba se vynuluje. Zoom kolečkem je aktivní na obou mapách. Karty zobrazují dostupnou vlastní nebo licencovanou fotografii, s kreditem a odkazem na licenci v detailu; bez fotografie zůstane kompaktní karta. Commons import má druhý pokus se širším geografickým rozsahem.
+Ceníky: strukturované ceny 1–7 dnů (dospělý, mládež, dítě, senior, pokud uvedeno), tarif a zdroj. Parser bere pouze jednoznačné HTML tabulky s měnou a aktuální sezónou; nepřebírá PDF/JS rezervace, nejasné skupinové/sportovní tarify. U dat bez platného zdroje zůstává odkaz. Ruční cena má přednost. Výchozí ceníky Benecko a Saalbach podle stránek provozovatelů kontrolovaných 2026-12-04.
