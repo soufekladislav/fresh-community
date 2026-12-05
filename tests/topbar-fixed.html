@@ -1,11 +1,11 @@
 <!doctype html><html lang="cs"><head><meta charset="utf-8"><link rel="stylesheet" href="../assets/navigation.css"><style>body{margin:0;min-height:1800px}.transformed{transform:translateZ(0)}#wpadminbar{height:32px;position:fixed;top:0;width:100%}#result{position:absolute;top:100px}</style></head>
-<body><div id="wpadminbar"></div><div class="transformed"><nav class="arc-userbar"><div class="arc-userbar-inner"><div class="arc-userbar-links"><a href="#first">První</a><a href="#second">Druhý</a></div><div class="arc-userbar-account"><a href="#account">Účet</a></div></div></nav></div><p id="result">pending</p><script src="../assets/topbar-fixed.js"></script><script>
+<body class="arc-topbar-enabled admin-bar"><div id="wpadminbar"></div><div class="transformed"><nav class="arc-userbar"><div class="arc-userbar-inner"><div class="arc-userbar-links"><a href="#first">První</a><a href="#second">Druhý</a></div><div class="arc-userbar-account"><a href="#account">Účet</a></div></div></nav></div><header class="elementor-sticky--active" style="position:fixed;top:66px;left:0;right:0"><div class="ar-header-shell" style="display:flow-root"><nav class="ar-glass-header" style="position:relative;top:auto;margin:18px auto 0;height:72px">Menu</nav></div></header><p id="result">pending</p><script src="../assets/topbar-fixed.js"></script><script>
 window.addEventListener('load',()=>setTimeout(()=>{
  const bar=document.querySelector('.arc-userbar'),slot=document.querySelector('.arc-fixed-topbar-slot');
  const original=Array.from(bar.querySelectorAll('a')).map(a=>a.textContent).join(',');
  window.scrollTo(0,500);
  setTimeout(()=>{
- const pass=bar.parentElement===document.body&&getComputedStyle(bar).position==='fixed'&&Math.abs(bar.getBoundingClientRect().top-32)<2&&slot.getBoundingClientRect().height>=32&&original==='První,Druhý,Účet';
+ const pass=bar.parentElement===document.body&&getComputedStyle(bar).position==='fixed'&&Math.abs(bar.getBoundingClientRect().top-32)<2&&slot.getBoundingClientRect().height>=32&&original==='První,Druhý,Účet'&&Math.abs(document.querySelector('.ar-glass-header').getBoundingClientRect().top-bar.getBoundingClientRect().bottom-8)<2&&getComputedStyle(document.body).paddingTop==='0px';
  const result=document.getElementById('result');result.textContent=pass?'PASS':'FAIL';result.dataset.result=pass?'pass':'fail';
  },150);
 },150));
