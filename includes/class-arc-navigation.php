@@ -59,6 +59,8 @@ final class ARC_Navigation {
         wp_enqueue_style('arc-navigation',ARC_URL.'assets/navigation.css',[],ARC_VERSION);
         if(self::topbar_enabled() || self::community_route())
             wp_enqueue_style('arc-navigation',ARC_URL.'assets/navigation.css',[],ARC_VERSION);
+        // Only pin a top bar actually rendered by the existing Elementor shortcode.
+        if(self::topbar_enabled())wp_enqueue_script('arc-topbar-fixed',ARC_URL.'assets/topbar-fixed.js',[],ARC_VERSION,true);
         // Notifications are fetched privately over REST on every front-end page for logged-in members.
         // Public HTML pages remain cacheable; never embed notification contents or an initial badge count.
         if(is_user_logged_in() && !is_admin()) {

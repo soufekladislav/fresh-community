@@ -1,0 +1,12 @@
+<!doctype html><html lang="cs"><head><meta charset="utf-8"><link rel="stylesheet" href="../assets/navigation.css"><style>body{margin:0;min-height:1800px}.transformed{transform:translateZ(0)}#wpadminbar{height:32px;position:fixed;top:0;width:100%}#result{position:absolute;top:100px}</style></head>
+<body><div id="wpadminbar"></div><div class="transformed"><nav class="arc-userbar"><div class="arc-userbar-inner"><div class="arc-userbar-links"><a href="#first">První</a><a href="#second">Druhý</a></div><div class="arc-userbar-account"><a href="#account">Účet</a></div></div></nav></div><p id="result">pending</p><script src="../assets/topbar-fixed.js"></script><script>
+window.addEventListener('load',()=>setTimeout(()=>{
+ const bar=document.querySelector('.arc-userbar'),slot=document.querySelector('.arc-fixed-topbar-slot');
+ const original=Array.from(bar.querySelectorAll('a')).map(a=>a.textContent).join(',');
+ window.scrollTo(0,500);
+ setTimeout(()=>{
+ const pass=bar.parentElement===document.body&&getComputedStyle(bar).position==='fixed'&&Math.abs(bar.getBoundingClientRect().top-32)<2&&slot.getBoundingClientRect().height>=32&&original==='První,Druhý,Účet';
+ const result=document.getElementById('result');result.textContent=pass?'PASS':'FAIL';result.dataset.result=pass?'pass':'fail';
+ },150);
+},150));
+</script></body></html>

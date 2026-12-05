@@ -1,5 +1,13 @@
 name: Build and verify release package
 on:
+  pull_request:
+    paths:
+      - 'ar-community.php'
+      - 'includes/class-arc-navigation.php'
+      - 'assets/navigation.css'
+      - 'assets/topbar-fixed.js'
+      - 'tests/topbar-fixed.html'
+      - '.github/workflows/fresh-community-update.yml'
   push:
     branches: [main]
     paths-ignore:
@@ -39,6 +47,13 @@ jobs:
           "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=8000 --dump-dom "file://$PWD/tests/friends-layout.html" > /tmp/friends-layout-result.html
           grep -o '<p id="result"[^>]*>[^<]*</p>' /tmp/friends-layout-result.html
           grep -q '<p id="result" data-result="pass">' /tmp/friends-layout-result.html
+      - name: Fixed topbar browser regression
+        run: |
+          CHROME="$(command -v google-chrome || command -v chromium)"
+          for SIZE in 1280,800 390,844; do
+            "$CHROME" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --window-size="$SIZE" --virtual-time-budget=3000 --dump-dom "file://$PWD/tests/topbar-fixed.html" > /tmp/topbar-result.html
+            grep -q '<p id="result" data-result="pass">' /tmp/topbar-result.html
+          done
       - name: Build and verify
         run: |
           python3 - <<'PY'
@@ -58,7 +73,7 @@ jobs:
               for n in z.namelist(): assert z.read(n)==(root/n.split('/',1)[1]).read_bytes()
           for old in d.glob('fresh-community-*.zip'):
               if old!=p: old.unlink()
-          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Zeď: čtvercové portrétní fotografie a videa s rozmazaným náhledem, nové ikony sdílení a zvuku '+v),ensure_ascii=False,indent=2)+'\n')
+          (d/'manifest.json').write_text(json.dumps(dict(slug='fresh-community',version=v,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/'+p.name,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),changelog='Pevná horní lišta bez změny uspořádání '+v),ensure_ascii=False,indent=2)+'\n')
           app=root/'apps/ar-jidelnicek'
           av=re.search(r'^\s*\*\s*Version:\s*(\d+\.\d+\.\d+)\s*$',(app/'ar-jidelnicek.php').read_text(),re.M)[1]
           assert "define('AR_BUD_FIT_VERSION','"+av+"')" in (app/'ar-jidelnicek.php').read_text()
@@ -89,6 +104,7 @@ jobs:
           (sd/'manifest.json').write_text(json.dumps(dict(slug='fresh-subscriptions',version=sv,package='https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-subscriptions/'+sp.name,sha256=hashlib.sha256(sp.read_bytes()).hexdigest(),changelog='Ověření návratu ze Stripe, dokončené LIVE objednávky a kompaktní přehled'),ensure_ascii=False,indent=2)+'\n')
           PY
       - name: Publish verified package
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
