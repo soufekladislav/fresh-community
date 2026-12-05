@@ -1,7 +1,7 @@
 {
   "slug": "fresh-community",
-  "version": "0.2.30",
-  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.30.zip",
-  "sha256": "b0cd37fc5a46d3163bbe17523fb51bba7626709805d40889745435951424b424",
-  "changelog": "Zeď: čtvercové portrétní fotografie a videa s rozmazaným náhledem, nové ikony sdílení a zvuku 0.2.30"
+  "version": "0.2.31",
+  "package": "https://www.freshcrackers.cz/wp-content/uploads/fresh-crackers/fresh-community/fresh-community-0.2.31.zip",
+  "sha256": "dcf83f07197ffa56589b5cde24ec11504dbdfd51f4e1741035c75ae4097b6080",
+  "changelog": "Pevná horní lišta bez změny uspořádání 0.2.31"
 }
