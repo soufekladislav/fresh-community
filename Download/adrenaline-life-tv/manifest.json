@@ -7,8 +7,8 @@
   "requires_wp": "6.4",
   "requires_php": "7.4",
   "package": "https://raw.githubusercontent.com/soufekladislav/fresh-community/main/Download/adrenaline-life-tv/adrenaline-life-tv-0.1.3.zip",
-  "sha256": "db25f55d7eaffbc85f8851d5fcf7c79d05480a4b32d17ab5dc2e5591b274cf90",
-  "size_bytes": 43934,
+  "sha256": "40a83d03ae8a2937b1a2f1a022fa65e002b432914c55c8277149d5043ab7128c",
+  "size_bytes": 44089,
   "date": "2026-12-17",
   "source_type": "YouTube embedded playlists and curated queues",
   "tests": {

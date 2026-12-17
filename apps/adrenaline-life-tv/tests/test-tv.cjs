@@ -7,7 +7,7 @@ const { execFileSync }=require('node:child_process');
  const dir = path.join(__dirname,'..','assets');
  const browser = await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),args:['--no-sandbox']});
  const fixture=execFileSync('php',[path.join(__dirname,'test-adrenaline-life-tv.php'),'--fixture'],{encoding:'utf8'});
- const html='<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;font-family:Arial}'+fs.readFileSync(path.join(dir,'tv.css'),'utf8')+'</style></head><body>'+fixture+'</body></html>';
+ const html='<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;font-family:Arial}'+fs.readFileSync(path.join(dir,'tv.css'),'utf8').replace(/fonts\/([a-z-]+\.woff)/g,(_,name)=>'data:font/woff;base64,'+fs.readFileSync(path.join(dir,'fonts',name)).toString('base64'))+'</style></head><body>'+fixture+'</body></html>';
  let requests=0;
  const page=await browser.newPage({viewport:{width:1250,height:850}});
  await page.route('https://www.youtube-nocookie.com/**',r=>{requests++;return r.fulfill({status:200,body:'<p>Mock player</p>',contentType:'text/html'});});
@@ -31,8 +31,11 @@ const { execFileSync }=require('node:child_process');
  assert.ok(await page.locator('.altv-channel-list').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  assert.ok(await page.locator('.altv-info p').first().evaluate(el=>getComputedStyle(el).fontFamily.includes('Poppins')));
  await page.screenshot({path:path.join(__dirname,'desktop.png'),fullPage:true});
- for(const width of [375,320,768]){
+ for(const width of [375,320,390,430,768]){
    await page.setViewportSize({width,height:812});
+   await page.evaluate(()=>document.fonts.ready);
+   assert.ok(await page.evaluate(()=>Array.from(document.fonts).some(f=>f.family.includes("Poppins")&&f.status==="loaded")));
+   assert.ok(await page.locator('.altv-select').evaluate(e=>e.getBoundingClientRect().height>=44));
    const layout=await page.evaluate(()=>({width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:Array.from(document.querySelectorAll('.altv, .altv *')).map(el=>({class:el.className?.baseVal||el.className,tag:el.tagName,right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width})).filter(el=>el.right>window.innerWidth+1&&el.width>0).slice(0,12)}));
    assert.ok(layout.scrollWidth<=layout.width,JSON.stringify(layout));
    assert.equal(await page.evaluate(()=>document.querySelector('.altv-screen').getBoundingClientRect().height >= 200),true);
