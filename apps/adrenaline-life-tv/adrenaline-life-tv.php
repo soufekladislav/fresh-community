@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Adrenaline Life TV
  * Description: Online videokanály z YouTube na vlastním webu. Shortcode [adrenaline_life_tv].
- * Version: 0.1.3
+ * Version: 0.1.4
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Plugin URI: https://www.freshcrackers.cz/
@@ -19,7 +19,7 @@
 defined('ABSPATH') || exit;
 
 final class Adrenaline_Life_TV {
-    const VERSION = '0.1.3';
+    const VERSION = '0.1.4';
     const OPTION = 'adrenaline_life_tv_channels';
     const CATALOG_OPTION = 'adrenaline_life_tv_catalog_012';
     const GROUP = 'adrenaline_life_tv_settings';
@@ -208,7 +208,6 @@ final class Adrenaline_Life_TV {
         ?>
         <div class="wrap">
           <h1>Adrenaline Life TV</h1>
-          <p>Shortcode: <code>[adrenaline_life_tv]</code> &nbsp;·&nbsp; <a href="<?php echo esc_url(self::CHANNEL_URL); ?>" target="_blank" rel="noopener noreferrer">Náš YouTube kanál</a></p>
           <p>Spravujete <?php echo esc_html(count($rows)); ?> z <?php echo esc_html(self::MAX_CHANNELS); ?> tematických kanálů. Do každého vložte jeden veřejný či neveřejně sdílený (unlisted) playlist, nebo až 150 odkazů na jednotlivá videa (jeden na řádek). Soukromá videa nepůjdou přehrát. Samotný odkaz na profil @tvůrce nestačí; použijte odkaz na jeho playlist.</p>
           <p><strong>Pilot:</strong> Před veřejným nasazením zkontrolujte obsah a přehratelnost předvyplněných externích zdrojů. Nejde o potvrzená partnerství. Nevyužívaný řádek vymažte (název i zdroj).</p>
           <p>Automatický výběr a přehrávání bez zvuku proběhne pouze po povolení YouTube v Complianz a až je přehrávač viditelný. Jinak návštěvník vybere přehrávání ručně.</p>
@@ -256,7 +255,6 @@ final class Adrenaline_Life_TV {
         wp_enqueue_style('adrenaline-life-tv');
         wp_enqueue_script('adrenaline-life-tv');
         $channels = [];
-        $creators = [];
         $groups = [];
         $themes = self::themes();
         foreach (self::channels() as $row) {
@@ -264,35 +262,19 @@ final class Adrenaline_Life_TV {
             $parsed = self::parse_source($row['source'] ?? '');
             if (!$parsed) continue;
             $theme = array_key_exists($row['theme'] ?? 'other',$themes) ? ($row['theme'] ?? 'other') : 'other';
-            $creator_url = self::creator_url($row['creator_url'] ?? '');
-            $creator = $row['creator'] ?? '';
             $groups[$theme][] = count($channels);
             $channels[] = ['title'=>$row['title'],'credit'=>$row['credit'] ?? '', 'theme'=>$theme,'kind'=>$parsed['kind'],'ids'=>$parsed['ids']];
-            if ($creator && $creator_url && !isset($creators[$creator_url])) $creators[$creator_url] = ['name'=>$creator,'bio'=>$row['creator_bio'] ?? '','url'=>$creator_url];
 
         }
         ob_start(); ?>
         <section class="altv" aria-label="Adrenaline Life TV" data-cmplz="<?php echo (defined('cmplz_version') || defined('CMPLZ_VERSION') || function_exists('cmplz_has_consent') || function_exists('cmplz_get_option')) ? '1' : '0'; ?>">
           <header class="altv-head">
             <div class="altv-brand"><span class="altv-mark" aria-hidden="true">▶</span><strong>ADRENALINE <span>LIFE TV</span></strong></div>
-            <a href="<?php echo esc_url(self::CHANNEL_URL); ?>" target="_blank" rel="noopener noreferrer">Náš YouTube kanál ↗</a>
           </header>
           <?php if (!$channels): ?>
             <p class="altv-empty">Připravujeme pro vás nové pořady.</p>
           <?php else: ?>
             <div class="altv-layout">
-              <label class="altv-channel-picker">
-                <span>Vybrat kanál</span>
-                <select class="altv-select">
-                  <?php foreach ($themes as $key=>$label): if (empty($groups[$key])) continue; ?>
-                  <optgroup label="<?php echo esc_attr($label); ?>">
-                    <?php foreach ($groups[$key] as $index): $channel=$channels[$index]; ?>
-                    <option value="<?php echo esc_attr($index); ?>" <?php selected($index,0); ?>><?php echo esc_html($channel['title']); ?></option>
-                    <?php endforeach; ?>
-                  </optgroup>
-                  <?php endforeach; ?>
-                </select>
-              </label>
               <div class="altv-main">
                 <div class="altv-screen">
                   <div class="altv-welcome">
@@ -300,12 +282,11 @@ final class Adrenaline_Life_TV {
                     <h2 class="altv-welcome-title"><?php echo esc_html($channels[0]['title']); ?></h2>
                     <p>Pusťte si vybraný kanál. Přehrávání zajišťuje YouTube.</p>
                     <button class="altv-start" type="button">Spustit přehrávání</button>
-                    <small>Načtením přehrávače se připojíte k YouTube.</small>
+                    <small>Video se přehrává přímo na této stránce.</small>
                   </div>
                 </div>
                 <div class="altv-info">
                   <div><h2 class="altv-now"><?php echo esc_html($channels[0]['title']); ?></h2><p class="altv-credit"><?php echo esc_html($channels[0]['credit']); ?></p></div>
-                  <a class="altv-source" href="<?php echo esc_url($channels[0]['kind'] === 'playlist' ? 'https://www.youtube.com/playlist?list=' . $channels[0]['ids'][0] : 'https://www.youtube.com/watch?v=' . $channels[0]['ids'][0]); ?>" target="_blank" rel="noopener noreferrer">Otevřít na YouTube ↗</a>
                 </div>
                 <p class="altv-status" role="status" aria-live="polite"></p>
               </div>
@@ -322,20 +303,6 @@ final class Adrenaline_Life_TV {
                 </div>
               </aside>
             </div>
-            <?php if ($creators): ?>
-              <div class="altv-creators">
-                <h3>Objevte tvůrce</h3>
-                <div class="altv-creator-grid">
-                  <?php foreach ($creators as $creator): ?>
-                  <article class="altv-creator">
-                    <h4><?php echo esc_html($creator['name']); ?></h4>
-                    <p><?php echo esc_html($creator['bio']); ?></p>
-                    <a href="<?php echo esc_url($creator['url']); ?>" target="_blank" rel="noopener noreferrer">Profil na YouTube ↗</a>
-                  </article>
-                  <?php endforeach; ?>
-                </div>
-              </div>
-            <?php endif; ?>
             <script type="application/json" class="altv-data"><?php echo wp_json_encode($channels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
           <?php endif; ?>
         </section>
@@ -343,4 +310,6 @@ final class Adrenaline_Life_TV {
     }
 }
 
+require_once __DIR__ . '/includes/updates.php';
+ALTV_Updates::boot();
 Adrenaline_Life_TV::boot();

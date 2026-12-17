@@ -61,7 +61,7 @@ function frame(f){return f.screen.children[0]===f.welcome?null:f.screen.children
   const same=frame(f);f.picker.handlers.change();assert.equal(frame(f),same);
   f.picker.value='999';f.picker.handlers.change();assert.equal(frame(f),same);
   const auto=setup({cmp:true,granted:false,random:0.02,roots:2}),a=auto.fixtures[0],b=auto.fixtures[1];
-  a.start.click();assert.equal(frame(a),null);assert.match(a.status.textContent,/Povolte YouTube/);
+  a.start.click();assert.equal(frame(a),null);assert.match(a.status.textContent,/Povol přehrávání z YouTube/);
   visibility(auto.observers[0],0.5);auto.consent(true);assert.equal(frame(a),null);
   visibility(auto.observers[0],0.75);assert.ok(frame(a));assert.equal(new URL(frame(a).src).searchParams.get('autoplay'),'0');
   await new Promise(resolve=>setImmediate(resolve));
