@@ -1,6 +1,6 @@
 === Adrenaline Life TV ===
 Contributors: freshcrackers
-Stable tag: 0.1.3
+Stable tag: 0.1.4
 Requires at least: 6.4
 Requires PHP: 7.4
 
@@ -81,6 +81,9 @@ jen z výchozích zdrojů nové konfigurace; u již uložených zdrojů jej lze 
 vymazáním názvu a zdroje kanálu. Samotné video na YouTube zůstává beze změny.
 
 == Changelog ==
+= 0.1.4 =
+Aktualizace z Fresh Crackers, kontrola SHA-256, souhlas YouTube přes Complianz. Seznam kanálů na mobilu pod videem, bez veřejných vizitek.
+
 = 0.1.3 =
 Lokální Poppins, zalomení kanálů a automatické spuštění při návratu do záběru.
 

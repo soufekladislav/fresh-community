@@ -1,6 +1,7 @@
 <?php
 // Standalone parser and settings test, not a WordPress integration test.
 define('ABSPATH', __DIR__);
+function add_filter(...$args) {}
 function add_shortcode(...$args) {}
 function add_action(...$args) {}
 function wp_parse_url($url) { return parse_url($url); }
@@ -77,7 +78,19 @@ if (in_array('--fixture',$argv,true)) {
     exit;
 }
 $markup = Adrenaline_Life_TV::shortcode();
-foreach (['altv-select','altv-creator-grid','Deflector Bushcraft','data-index="6"','Outdoor a survival'] as $entry) {
+foreach (['altv-sidebar','Deflector Bushcraft','data-index="6"','Outdoor a survival'] as $entry) {
     if (strpos($markup,$entry) === false) throw new RuntimeException('Missing shortcode output: '.$entry);
 }
 echo "PASS: source parser, duplicate handling, URL allowlist, 50 channel limit, invalid settings preservation, catalog migration, five themes and creators, shortcode markup\n";
+
+if (strpos($markup,'altv-creator-grid')!==false || strpos($markup,'<a ')!==false) throw new RuntimeException('Unexpected links');
+function plugin_basename($file){return basename(dirname($file)).'/'.basename($file);}
+function wp_safe_remote_get($url,$args){if($url!==ALTV_Updates::BASE.'manifest.json') throw new RuntimeException('URL'); return true;}
+function wp_remote_retrieve_response_code($r){return 200;}
+function wp_remote_retrieve_body($r){return json_encode($GLOBALS['test_manifest']);}
+function is_wp_error($v){return false;}
+$test_manifest=['version'=>'0.1.5','slug'=>'adrenaline-life-tv','package'=>ALTV_Updates::BASE.'adrenaline-life-tv-0.1.5.zip','sha256'=>str_repeat('a',64)];
+$file='adrenaline-life-tv/adrenaline-life-tv.php';
+if ((ALTV_Updates::check(false,[],$file,[])['version']??'')!=='0.1.5') throw new RuntimeException('Update failed');
+$test_manifest['package']='https://example.org/file.zip';
+if (ALTV_Updates::check(false,[],$file,[])!==false) throw new RuntimeException('External URL');

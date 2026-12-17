@@ -61,3 +61,6 @@ section.altv,section.altv *{font-family:"Poppins AR TV",Poppins,Arial,sans-serif
  .altv-creators{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
  .altv-start{max-width:100%;min-height:48px}
 }
+.altv .altv-sidebar{display:block;min-width:0}
+@media(max-width:850px){.altv .altv-layout{grid-template-columns:minmax(0,1fr)}.altv .altv-sidebar{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
+@container altv (max-width:750px){.altv .altv-sidebar{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}.altv .altv-channel-list{max-height:none;overflow:visible}.altv .altv-channel-copy small{font-size:13px}}
