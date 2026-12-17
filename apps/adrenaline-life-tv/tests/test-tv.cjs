@@ -2,53 +2,74 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync }=require('node:child_process');
 (async()=>{
  const dir = path.join(__dirname,'..','assets');
- const browser = await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}), args:['--no-sandbox']});
- const page=await browser.newPage({viewport:{width:1250,height:850}});
+ const browser = await chromium.launch({...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}),args:['--no-sandbox']});
+ const fixture=execFileSync('php',[path.join(__dirname,'test-adrenaline-life-tv.php'),'--fixture'],{encoding:'utf8'});
+ const html='<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;font-family:Arial}'+fs.readFileSync(path.join(dir,'tv.css'),'utf8')+'</style></head><body>'+fixture+'</body></html>';
  let requests=0;
+ const page=await browser.newPage({viewport:{width:1250,height:850}});
  await page.route('https://www.youtube-nocookie.com/**',r=>{requests++;return r.fulfill({status:200,body:'<p>Mock player</p>',contentType:'text/html'});});
- const channels=[{title:'Cestování',credit:'Tomík na cestách',kind:'playlist',ids:['PLTEd1C6fN50xwhBvMoGlqZibdRxcrwko3']},{title:'Adrenaline Live',credit:'Vlastní tvorba',kind:'videos',ids:['T0Q1qKXPFw4']},{title:'Výběr',credit:'Autoři',kind:'videos',ids:['T0Q1qKXPFw4','rcI37c1yj-Y','xLBeqVo8L2c']}];
- for(let i=3;i<50;i++)channels.push({title:'Kanál '+(i+1),credit:'Autor',kind:'videos',ids:['T0Q1qKXPFw4']});
- const html=`<section class="altv"><header class="altv-head"><div class="altv-brand"><span class="altv-mark">▶</span><strong>ADRENALINE <span>LIFE TV</span></strong></div><a href="https://youtube.com/@AdrenalineLive">Náš YouTube kanál ↗</a></header><div class="altv-layout"><label class="altv-channel-picker"><span>Vybrat kanál</span><select class="altv-select">${channels.map((c,i)=>`<option value="${i}">${c.title}</option>`).join('')}</select></label><div class="altv-main"><div class="altv-screen"><div class="altv-welcome"><div class="altv-welcome-icon">▶</div><h2>Cestování</h2><p>Pusťte si vybraný kanál. Přehrávání zajišťuje YouTube.</p><button class="altv-start">Spustit přehrávání</button><small>Spuštěním se připojíte k YouTube (třetí strana).</small></div></div><div class="altv-info"><div><h2 class="altv-now">Cestování</h2><p class="altv-credit">Tomík na cestách</p></div><a class="altv-source" href="#">Otevřít na YouTube ↗</a></div><p class="altv-status" role="status"></p></div><aside class="altv-sidebar"><h3>Tematické kanály</h3><div class="altv-channel-list">${channels.map((c,i)=>`<button class="altv-channel" aria-pressed="${i===0}"><span class="altv-channel-icon">▶</span><span class="altv-channel-copy"><strong>${c.title}</strong><small>${c.credit}</small></span><span class="altv-chevron">›</span></button>`).join('')}</div></aside></div><script type="application/json" class="altv-data">${JSON.stringify(channels)}</script></section>`;
- await page.setContent('<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;font-family:Arial}'+fs.readFileSync(path.join(dir,'tv.css'),'utf8')+'</style></head><body>'+html+'</body></html>');
+ await page.setContent(html);
+ await page.evaluate(()=>{Math.random=()=>0.98;});
  await page.addScriptTag({path:path.join(dir,'tv.js')});
  assert.equal(await page.locator('iframe').count(),0);
  assert.equal(requests,0);
- await page.screenshot({path:path.join(__dirname,'desktop.png')});
- await page.getByText('Spustit přehrávání').click();
+ assert.equal(await page.locator('.altv-now').textContent(),'Kanál 50');
+ assert.equal(await page.locator('.altv-creator').count(),5);
+ await page.locator('.altv-channel[data-index="0"]').click();
  await page.locator('iframe').waitFor();
  let src = new URL(await page.locator('iframe').getAttribute('src'));
- assert.equal(src.hostname,'www.youtube-nocookie.com');
- assert.equal(src.pathname,'/embed/videoseries');
- assert.equal(src.searchParams.get('list'), channels[0].ids[0]);
- assert.equal(src.searchParams.get('loop'),'1');
- await page.getByRole('button',{name:'Adrenaline Live Vlastní tvorba'}).click();
+ assert.equal(src.hostname,'www.youtube-nocookie.com');assert.equal(src.pathname,'/embed/videoseries');assert.equal(src.searchParams.get('list'),'PLTEd1C6fN50xwhBvMoGlqZibdRxcrwko3');
+ await page.locator('.altv-channel[data-index="4"]').click();
  assert.equal(await page.locator('iframe').count(),1);
- src=new URL(await page.locator('iframe').getAttribute('src'));
- assert.equal(src.pathname,'/embed/T0Q1qKXPFw4');
- assert.equal(src.searchParams.get('playlist'),'T0Q1qKXPFw4');
- assert.equal(await page.locator('.altv-now').textContent(),'Adrenaline Live');
- assert.equal(await page.locator('.altv-channel').nth(1).getAttribute('aria-pressed'),'true');
- await page.locator('.altv-channel').nth(2).click();
- assert.equal(new URL(await page.locator('iframe').getAttribute('src')).searchParams.get('playlist'),'rcI37c1yj-Y,xLBeqVo8L2c');
- await page.setViewportSize({width:375,height:812});
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
- assert.equal(await page.evaluate(()=>document.querySelector('.altv-screen').getBoundingClientRect().height >= 200),true);
- assert.equal(await page.locator('.altv-select').isVisible(),true);
- assert.equal(await page.locator('.altv-sidebar').isVisible(),false);
- await page.locator('.altv-select').selectOption('49');
- assert.equal(await page.locator('.altv-now').textContent(),'Kanál 50');
- assert.equal(await page.locator('iframe').count(),1);
- await page.screenshot({path:path.join(__dirname,'mobile.png')});
- await page.setViewportSize({width:320,height:667});
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+ assert.equal(await page.locator('.altv-now').textContent(),'Outdoor a survival');
+ assert.equal(await page.locator('.altv-channel[data-index="4"]').getAttribute('aria-pressed'),'true');
+ assert.equal(new URL(await page.locator('iframe').getAttribute('src')).searchParams.get('playlist'),'AY18GcgunJg,oT9on7NiRnA');
+ await page.screenshot({path:path.join(__dirname,'desktop.png'),fullPage:true});
+ for(const width of [375,320,768]){
+   await page.setViewportSize({width,height:812});
+   const layout=await page.evaluate(()=>({width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:Array.from(document.querySelectorAll('.altv, .altv *')).map(el=>({class:el.className?.baseVal||el.className,tag:el.tagName,right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width})).filter(el=>el.right>window.innerWidth+1&&el.width>0).slice(0,12)}));
+   assert.ok(layout.scrollWidth<=layout.width,JSON.stringify(layout));
+   assert.equal(await page.evaluate(()=>document.querySelector('.altv-screen').getBoundingClientRect().height >= 200),true);
+   assert.equal(await page.locator('.altv-select').isVisible(),true);assert.equal(await page.locator('.altv-sidebar').isVisible(),false);
+   await page.locator('.altv-select').selectOption('49');
+   assert.equal(await page.locator('.altv-now').textContent(),'Kanál 50');
+   assert.equal(await page.locator('iframe').count(),1);
+   if(width===375)await page.screenshot({path:path.join(__dirname,'mobile.png'),fullPage:true});
+ }
  await page.setViewportSize({width:1250,height:850});
  assert.equal(await page.locator('.altv-sidebar').isVisible(),true);
- assert.equal(await page.locator('.altv-channel').nth(49).getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('.altv-channel[data-index="49"]').getAttribute('aria-pressed'),'true');
  await page.locator('.altv').evaluate(el=>el.style.width='450px');
  assert.equal(await page.locator('.altv-select').isVisible(),true);
  assert.equal(await page.locator('.altv-sidebar').isVisible(),false);
+ // Consent and actual IntersectionObserver; YouTube API mocked, no real network.
+ const auto=await browser.newPage({viewport:{width:1250,height:850}});
+ await auto.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({status:200,body:'<p>Mock player</p>',contentType:'text/html'}));
+ await auto.setContent(html);
+ await auto.evaluate(()=>{
+   window.testConsent=false;window.playSequence=[];
+   window.cmplz_has_consent=()=>window.testConsent;
+   window.YT={Player:class {
+     constructor(frame,opts){this.frame=frame;setTimeout(()=>opts.events.onReady({target:this}),10);}
+     mute(){window.playSequence.push('mute');}
+     playVideo(){window.playSequence.push('play');}
+     destroy(){window.playSequence.push('destroy');}
+   }};
+   Math.random=()=>0;
+ });
+ await auto.addScriptTag({path:path.join(dir,'tv.js')});
+ assert.equal(await auto.locator('iframe').count(),0);
+ await auto.getByRole('button',{name:'Spustit přehrávání'}).click();
+ assert.equal(await auto.locator('iframe').count(),0);
+ await auto.evaluate(()=>{window.testConsent=true;document.dispatchEvent(new Event('cmplz_status_change'));});
+ await auto.waitForFunction(()=>window.playSequence.join(',')==='mute,play');
+ assert.equal(await auto.locator('iframe').count(),1);
+ await auto.evaluate(()=>{window.testConsent=false;document.dispatchEvent(new Event('cmplz_status_change'));});
+ assert.equal(await auto.locator('iframe').count(),0);
+ assert.equal(await auto.getByRole('button',{name:'Spustit přehrávání'}).isVisible(),true);
  await browser.close();
- console.log('PASS: click-to-load, channel switch, single iframe, playlist and video params, native-loop flag, mobile widths, 50-channel picker, narrow Elementor container and min player height. External YouTube playback mocked.');
+ console.log('PASS: PHP-rendered shortcode, 320/375/768px and narrow container, 50 channels, creator cards, consent-gated muted autoplay and revoke. YouTube mocked.');
 })().catch(err=>{console.error(err);process.exit(1)});

@@ -113,4 +113,4 @@ Zeď: portrétní fotografie ve čtverci s nezkráceným originálem a rozmazan�
 
 ## Adrenaline Life – doplňkové aplikace
 
-- **Adrenaline Life TV 0.1.1 (pilot)** – samostatný WordPress plugin pro až 50 tematických YouTube kanálů, mobilní výběr a integraci Fresh Core Console, shortcode `[adrenaline_life_tv]`. [Zdroj a návod](apps/adrenaline-life-tv/readme.txt) · [Instalační balíček a manifest](Download/adrenaline-life-tv/). Nejde o součást aktualizačního ZIPu jádra Fresh Community. Zbývá ověřit na WordPressu, včetně reálného přehrávání a souhlasové platformy.
+- **Adrenaline Life TV 0.1.2 (pilot)** – samostatný WordPress plugin pro až 50 programových zdrojů, pět tematických skupin, mobilní AR rozhraní, vizitky autorů, náhodné spuštění bez zvuku po souhlasu a integraci Fresh Core Console, shortcode `[adrenaline_life_tv]`. [Zdroj a návod](apps/adrenaline-life-tv/readme.txt) · [Instalační balíček a manifest](Download/adrenaline-life-tv/). Nejde o součást aktualizačního ZIPu jádra Fresh Community. Zbývá ověřit na WordPressu, včetně reálného přehrávání a souhlasové platformy.
