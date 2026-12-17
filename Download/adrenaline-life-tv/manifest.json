@@ -13,10 +13,10 @@
   "source_type": "YouTube embedded playlists and curated queues",
   "tests": {
     "js_unit": "pass",
-    "php_runtime": "not available locally",
+    "php_runtime": "pass: GitHub Actions PHP 8.5.4 lint and standalone settings/shortcode",
     "wordpress_integration": "pending",
     "youtube_embedded_playback": "pending",
-    "browser_mock": "blocked locally: Chromium unavailable; CI scheduled on PR"
+    "browser_mock": "pending: CI runner pinned to Ubuntu 24.04"
   },
   "changelog": "AR styl, 5 témat a 5 vizitek, 7 zdrojů, bezpečné doplnění katalogu, náhodný souhlasem povolený tichý autoplay.",
   "max_channels": 50,
