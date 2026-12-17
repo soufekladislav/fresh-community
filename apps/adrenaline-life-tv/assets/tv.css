@@ -1,4 +1,4 @@
-.altv{--tv-bg:#121618;--tv-panel:#1c2225;--tv-border:#343c40;--tv-fg:#f3f5f5;--tv-muted:#b8c2c6;--tv-accent:#d9ee49;box-sizing:border-box;font-family:inherit;color:var(--tv-fg);background:var(--tv-bg);padding:clamp(14px,2.7vw,32px);border-radius:16px;max-width:100%;margin:0 auto}
+.altv{--tv-bg:#121618;--tv-panel:#1c2225;--tv-border:#343c40;--tv-fg:#f3f5f5;--tv-muted:#b8c2c6;--tv-accent:var(--fc-color-primary,#d9ee49);box-sizing:border-box;container-type:inline-size;container-name:altv;font-family:var(--fc-font-family,inherit);color:var(--tv-fg);background:var(--tv-bg);padding:clamp(14px,2.7vw,32px);border-radius:16px;max-width:100%;margin:0 auto}
 .altv *,.altv *:before,.altv *:after{box-sizing:border-box}
 .altv-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
 .altv-brand{display:flex;align-items:center;gap:10px;letter-spacing:-.045em;font-size:clamp(19px,2.5vw,29px);line-height:1.1}
@@ -25,5 +25,14 @@
 .altv-channel-copy strong{font-size:14px;font-weight:600}.altv-channel-copy small{font-size:12px}.altv-chevron{font-size:21px;color:var(--tv-muted)}
 .altv-info{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px;flex-wrap:wrap}
 .altv-status{font-size:12px!important;margin-top:8px!important}.altv-empty{padding:30px}
-@media(max-width:850px){.altv-layout{grid-template-columns:1fr;gap:20px}.altv-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.altv-sidebar h3{grid-column:1/-1;margin:0}.altv-channel{margin:0}}
-@media(max-width:500px){.altv-sidebar{grid-template-columns:1fr}.altv-screen{min-height:240px}.altv-welcome{gap:6px}.altv-welcome-icon{display:none}.altv-head{margin-bottom:16px}.altv-brand{font-size:20px}}
+
+.altv-channel-picker{display:none;min-width:0;color:var(--tv-fg);font-size:14px;font-weight:600}
+.altv-select{width:100%;max-width:100%;min-height:44px;background:var(--tv-panel);border:1px solid var(--tv-border);border-radius:8px;color:var(--tv-fg);font:inherit;font-size:16px;padding:8px 12px;color-scheme:dark}
+.altv-select:focus-visible{outline:2px solid var(--tv-accent);outline-offset:3px}
+.altv-channel-list{max-height:490px;overflow:auto;overscroll-behavior:contain;padding:3px;scrollbar-color:var(--tv-border) var(--tv-bg)}
+.altv-credit,.altv-now{overflow-wrap:anywhere}
+.altv-status:empty{display:none}
+@media(max-width:850px){.altv-layout{grid-template-columns:minmax(0,1fr);gap:14px}.altv-channel-picker{display:grid;gap:6px}.altv-sidebar{display:none}.altv-head{margin-bottom:16px}}
+@container altv (max-width:720px){.altv-layout{grid-template-columns:minmax(0,1fr);gap:14px}.altv-channel-picker{display:grid;gap:6px}.altv-sidebar{display:none}.altv-head{margin-bottom:16px}}
+@media(max-width:500px){.altv{padding:10px;border-radius:12px}.altv-brand{font-size:20px}.altv-mark{width:28px;height:28px;flex-shrink:0}.altv-head{gap:8px}.altv-screen{min-height:200px;border-radius:9px}.altv-welcome{gap:6px;padding:8px}.altv-welcome-icon{display:none}.altv-info{padding-top:12px;gap:6px}.altv-info h2{font-size:18px}.altv-info p{font-size:13px}}
+@container altv (max-width:480px){.altv-welcome{gap:6px;padding:8px}.altv-welcome-icon{display:none}.altv-screen{min-height:200px}.altv-info{gap:6px;padding-top:12px}}

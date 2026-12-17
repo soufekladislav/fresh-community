@@ -2,19 +2,27 @@
 /**
  * Plugin Name: Adrenaline Life TV
  * Description: Online videokanály z YouTube na vlastním webu. Shortcode [adrenaline_life_tv].
- * Version: 0.1.0
+ * Version: 0.1.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
+ * Plugin URI: https://www.freshcrackers.cz/
  * Author: Fresh Crackers
+ * Author URI: https://www.freshcrackers.cz/
+ * Update URI: https://www.freshcrackers.cz/adrenaline-life-tv
+ * Fresh Console: yes
+ * Fresh Admin Slug: options-general.php?page=adrenaline-life-tv
+ * Fresh Icon: dashicons-video-alt3
+ * Fresh Description: Online televize a tematické videokanály
+ * Fresh Tabs: Nastavení|options-general.php?page=adrenaline-life-tv
  * Text Domain: adrenaline-life-tv
  */
 defined('ABSPATH') || exit;
 
 final class Adrenaline_Life_TV {
-    const VERSION = '0.1.0';
+    const VERSION = '0.1.1';
     const OPTION = 'adrenaline_life_tv_channels';
     const GROUP = 'adrenaline_life_tv_settings';
-    const MAX_CHANNELS = 12;
+    const MAX_CHANNELS = 50;
     const MAX_VIDEOS = 150;
     const CHANNEL_URL = 'https://www.youtube.com/@AdrenalineLive';
 
@@ -32,13 +40,12 @@ final class Adrenaline_Life_TV {
             ['title'=>'Hory a turistika','credit'=>'Po horách s Peťom · Stezka Českem','source'=>'https://www.youtube.com/playlist?list=PLgn_isgHaA0K2UrB6qv5o2IQYflBPPd7-'],
             ['title'=>'Na kole','credit'=>'Tomík na cestách · Na kole do Gruzie a zpět','source'=>'https://www.youtube.com/playlist?list=PLTEd1C6fN50wzS3NKFn99Nc0Peqd_dV6q'],
             ['title'=>'Adrenalin a lezení','credit'=>'Po horách s Peťom · Via ferrata','source'=>'https://www.youtube.com/playlist?list=PLgn_isgHaA0Jwj1XQTqqjiF2qyw0Ugaw4'],
-            ['title'=>'Adrenaline Live','credit'=>'Adrenaline Race · Vlastní tvorba','source'=>'https://www.youtube.com/shorts/T0Q1qKXPFw4'],
         ];
     }
 
     public static function channels() {
         $items = get_option(self::OPTION, self::defaults());
-        return is_array($items) ? array_slice($items, 0, self::MAX_CHANNELS) : [];
+        return is_array($items) ? array_values(array_slice($items, 0, self::MAX_CHANNELS)) : [];
     }
 
     /**
@@ -125,7 +132,7 @@ final class Adrenaline_Life_TV {
         <div class="wrap">
           <h1>Adrenaline Life TV</h1>
           <p>Shortcode: <code>[adrenaline_life_tv]</code> &nbsp;·&nbsp; <a href="<?php echo esc_url(self::CHANNEL_URL); ?>" target="_blank" rel="noopener noreferrer">Náš YouTube kanál</a></p>
-          <p>Vytvořte tematické kanály. Do každého vložte jeden veřejný či neveřejně sdílený (unlisted) playlist, nebo až 150 odkazů na jednotlivá videa (jeden na řádek). Soukromá videa nepůjdou přehrát.</p>
+          <p>Spravujete <?php echo esc_html(count($rows)); ?> z <?php echo esc_html(self::MAX_CHANNELS); ?> tematických kanálů. Do každého vložte jeden veřejný či neveřejně sdílený (unlisted) playlist, nebo až 150 odkazů na jednotlivá videa (jeden na řádek). Soukromá videa nepůjdou přehrát. Samotný odkaz na profil @tvůrce nestačí; použijte odkaz na jeho playlist.</p>
           <p><strong>Pilot:</strong> Před veřejným nasazením zkontrolujte obsah a přehratelnost předvyplněných externích zdrojů. Nejde o potvrzená partnerství. Nevyužívaný řádek vymažte (název i zdroj).</p>
           <?php settings_errors(self::OPTION); ?>
           <form action="options.php" method="post">
@@ -133,15 +140,17 @@ final class Adrenaline_Life_TV {
             <?php for ($i=0; $i<self::MAX_CHANNELS; $i++):
                 $row = $rows[$i] ?? [];
                 $name = self::OPTION . '[' . $i . ']';
-                $open = $row ? ' open' : '';
+                if ($i === count($rows)) {
+                    echo '<details style="max-width:890px;margin:12px 0"><summary style="cursor:pointer;font-weight:600">Přidat další kanály</summary>';
+                }
             ?>
-            <details<?php echo $open; ?> style="max-width:850px;background:#fff;border:1px solid #dcdcde;margin:10px 0;padding:14px 18px">
+            <details style="max-width:850px;background:#fff;border:1px solid #dcdcde;margin:10px 0;padding:14px 18px">
               <summary style="cursor:pointer;font-weight:600"><?php echo esc_html($row['title'] ?? ('Přidat kanál ' . ($i+1))); ?></summary>
               <p><label>Název<br><input type="text" class="regular-text" name="<?php echo esc_attr($name . '[title]'); ?>" value="<?php echo esc_attr($row['title'] ?? ''); ?>"></label></p>
               <p><label>Autor / zdroj (volitelné)<br><input type="text" class="regular-text" name="<?php echo esc_attr($name . '[credit]'); ?>" value="<?php echo esc_attr($row['credit'] ?? ''); ?>"></label></p>
               <p><label>YouTube odkazy nebo ID<br><textarea name="<?php echo esc_attr($name . '[source]'); ?>" rows="3" class="large-text code"><?php echo esc_textarea($row['source'] ?? ''); ?></textarea></label></p>
             </details>
-            <?php endfor; ?>
+            <?php endfor; if (count($rows) < self::MAX_CHANNELS) echo '</details>'; ?>
             <?php submit_button('Uložit kanály'); ?>
           </form>
         </div>
@@ -175,6 +184,14 @@ final class Adrenaline_Life_TV {
             <p class="altv-empty">Připravujeme pro vás nové pořady.</p>
           <?php else: ?>
             <div class="altv-layout">
+              <label class="altv-channel-picker">
+                <span>Vybrat kanál</span>
+                <select class="altv-select">
+                  <?php foreach ($channels as $index => $channel): ?>
+                  <option value="<?php echo esc_attr($index); ?>"><?php echo esc_html($channel['title']); ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </label>
               <div class="altv-main">
                 <div class="altv-screen">
                   <div class="altv-welcome">
@@ -193,11 +210,13 @@ final class Adrenaline_Life_TV {
               </div>
               <aside class="altv-sidebar">
                 <h3>Tematické kanály</h3>
+                <div class="altv-channel-list">
                 <?php foreach ($channels as $index => $channel): ?>
                 <button class="altv-channel" type="button" aria-pressed="<?php echo $index === 0 ? 'true' : 'false'; ?>" data-index="<?php echo esc_attr($index); ?>">
                   <span class="altv-channel-icon" aria-hidden="true">▶</span><span class="altv-channel-copy"><strong><?php echo esc_html($channel['title']); ?></strong><small><?php echo esc_html($channel['credit']); ?></small></span><span aria-hidden="true" class="altv-chevron">›</span>
                 </button>
                 <?php endforeach; ?>
+                </div>
               </aside>
             </div>
             <script type="application/json" class="altv-data"><?php echo wp_json_encode($channels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>

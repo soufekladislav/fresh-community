@@ -32,12 +32,14 @@
     const credit = root.querySelector('.altv-credit');
     const status = root.querySelector('.altv-status');
     const link = root.querySelector('.altv-source');
+    const picker = root.querySelector('.altv-select');
     const buttons = Array.from(root.querySelectorAll('.altv-channel'));
     let current = 0;
     function play(index) {
       const channel = channels[index];
       if (!channel || !Array.isArray(channel.ids) || !channel.ids.length) return;
       current = index;
+      if (picker) picker.value = String(index);
       buttons.forEach((b, n) => b.setAttribute('aria-pressed',String(n === index)));
       title.textContent = channel.title;
       credit.textContent = channel.credit || '';
@@ -52,6 +54,10 @@
       if (document.activeElement === document.body) iframe.focus();
       status.textContent = 'Pokud se video nespustí automaticky, stiskněte přehrát v přehrávači.';
     }
+    if (picker) picker.addEventListener('change', () => {
+      const index = Number(picker.value);
+      if (Number.isInteger(index) && (index !== current || !screen.querySelector('iframe'))) play(index);
+    });
     start.addEventListener('click', () => play(current));
     buttons.forEach((button,index) => button.addEventListener('click', () => {
       if (index !== current || !screen.querySelector('iframe')) play(index);
