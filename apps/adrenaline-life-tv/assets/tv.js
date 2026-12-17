@@ -60,9 +60,10 @@
     const picker = root.querySelector('.altv-select');
     const buttons = Array.from(root.querySelectorAll('.altv-channel'));
     let current = Math.floor(Math.random() * channels.length), visible = false, autoDone = false;
-    let frame = null, player = null, explicit = false;
-    function hasCMP() { return root.dataset.cmplz === '1' || typeof window.cmplz_has_consent === 'function'; }
+    let pending = null, frame = null, player = null, explicit = false;
+    function hasCMP() { return root.dataset.cmplz === '1' || typeof window.cmplz_cookie_data !== 'undefined' || typeof window.cmplz_has_consent === 'function'; }
     function hasConsent() {
+      if (!hasCMP()) return true;
       if (typeof window.cmplz_has_consent !== 'function') return false;
       try { return window.cmplz_has_consent('marketing') === true || window.cmplz_has_consent('youtube') === true; }
       catch { return false; }
@@ -81,6 +82,7 @@
     }
     function clearPlayer() {
       if (player) { try { player.destroy(); } catch {} }
+      pending = null;
       player = null;
       frame = null;
       if (welcome) screen.replaceChildren(welcome);
@@ -116,7 +118,7 @@
               if (frame !== iframe || !hasConsent()) return;
               // Never start with sound, and re-check visibility after async API load.
               if (!visible || document.visibilityState === 'hidden') {
-                status.textContent = 'Video je připravené. Spusťte jej v přehrávači.';
+                pending = e.target;
                 return;
               }
               e.target.mute();
@@ -137,12 +139,19 @@
       }
     }
     function maybeAuto() {
+      if (pending && visible && document.visibilityState !== 'hidden' && hasConsent()) {
+        const ready = pending;
+        pending = null;
+        ready.mute();
+        ready.playVideo();
+        return;
+      }
       if (autoDone || autoplayClaimed || !visible || document.visibilityState === 'hidden' || !hasConsent()) return;
       play(current,true);
     }
     function consentChanged() {
       if (hasCMP() && !hasConsent()) {
-        if (frame) { clearPlayer(); status.textContent = 'YouTube je vypnutý. Povolte jej v nastavení cookies.'; }
+        if (frame) { clearPlayer(); autoDone = false; autoplayClaimed = false; status.textContent = 'YouTube je vypnutý. Povolte jej v nastavení cookies.'; }
         explicit = false;
         return;
       }
@@ -152,6 +161,7 @@
       if (Number.isInteger(index) && (index !== current || !frame)) play(index);
     }
     select(current);
+    if (hasCMP() && !hasConsent()) status.textContent = 'Pro automatické přehrávání povolte YouTube v nastavení cookies.';
     if (picker) picker.addEventListener('change', () => choose(Number(picker.value)));
     start.addEventListener('click', () => play(current));
     buttons.forEach(button => button.addEventListener('click', () => choose(Number(button.dataset.index))));

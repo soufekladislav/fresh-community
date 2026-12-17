@@ -12,7 +12,7 @@ const { execFileSync }=require('node:child_process');
  const page=await browser.newPage({viewport:{width:1250,height:850}});
  await page.route('https://www.youtube-nocookie.com/**',r=>{requests++;return r.fulfill({status:200,body:'<p>Mock player</p>',contentType:'text/html'});});
  await page.setContent(html);
- await page.evaluate(()=>{Math.random=()=>0.98;});
+ await page.evaluate(()=>{Math.random=()=>0.98;delete window.IntersectionObserver;});
  await page.addScriptTag({path:path.join(dir,'tv.js')});
  assert.equal(await page.locator('iframe').count(),0);
  assert.equal(requests,0);
@@ -27,6 +27,9 @@ const { execFileSync }=require('node:child_process');
  assert.equal(await page.locator('.altv-now').textContent(),'Outdoor a survival');
  assert.equal(await page.locator('.altv-channel[data-index="4"]').getAttribute('aria-pressed'),'true');
  assert.equal(new URL(await page.locator('iframe').getAttribute('src')).searchParams.get('playlist'),'AY18GcgunJg,oT9on7NiRnA');
+ await page.addStyleTag({content:'button{white-space:nowrap} pre,code,p{font-family:monospace!important}'});
+ assert.ok(await page.locator('.altv-channel-list').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ assert.ok(await page.locator('.altv-info p').first().evaluate(el=>getComputedStyle(el).fontFamily.includes('Poppins')));
  await page.screenshot({path:path.join(__dirname,'desktop.png'),fullPage:true});
  for(const width of [375,320,768]){
    await page.setViewportSize({width,height:812});

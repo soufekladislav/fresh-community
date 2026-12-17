@@ -41,3 +41,14 @@
 @container altv (max-width:750px){.altv-layout{grid-template-columns:minmax(0,1fr);gap:12px}.altv-channel-picker{display:grid;gap:5px}.altv-sidebar{display:none}.altv-head{margin-bottom:14px}}
 @media(max-width:500px){.altv{padding:9px;border-radius:11px}.altv-brand{font-size:19px}.altv-mark{width:28px;height:28px;flex-basis:28px}.altv-head{gap:7px}.altv-head>a{font-size:12px}.altv-screen{min-height:200px;border-radius:8px}.altv-welcome{gap:5px;padding:7px}.altv-welcome-icon{display:none}.altv-info{padding-top:10px;gap:5px}.altv-info h2{font-size:17px}.altv-info p{font-size:12px}.altv-info>div{flex-basis:100%}.altv-creators{margin-top:18px;padding-top:14px}.altv-creator-grid{grid-template-columns:minmax(0,1fr)}}
 @container altv (max-width:480px){.altv-welcome{gap:5px;padding:7px}.altv-welcome-icon{display:none}.altv-screen{min-height:200px}.altv-info{gap:5px;padding-top:10px}.altv-info>div{flex-basis:100%}.altv-creator-grid{grid-template-columns:minmax(0,1fr)}}
+@font-face{font-family:"Poppins AR TV";src:url("fonts/poppins-regular.woff") format("woff");font-weight:400 500;font-display:swap}
+@font-face{font-family:"Poppins AR TV";src:url("fonts/poppins-bold.woff") format("woff");font-weight:600 900;font-display:swap}
+section.altv,section.altv *{font-family:"Poppins AR TV",Poppins,Arial,sans-serif!important;white-space:normal!important;letter-spacing:normal}
+.altv .altv-channel-list{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;padding-right:6px}
+.altv button.altv-channel{display:flex!important;max-width:100%;height:auto!important;line-height:1.4!important;text-align:left!important;padding:11px 10px!important;gap:9px;border-radius:12px!important}
+.altv .altv-channel-copy{grid-template-columns:minmax(0,1fr);flex:1 1 0%}
+.altv .altv-channel-copy :is(strong,small){overflow-wrap:anywhere;line-height:1.45;display:block}
+.altv .altv-chevron{flex:0 0 10px}
+.altv .altv-creator p,.altv .altv-info p{line-height:1.6}
+.altv .altv-start{border-radius:24px!important;padding:12px 20px!important}
+@container altv (min-width:940px){.altv-layout{grid-template-columns:minmax(0,1fr) minmax(290px,29%)}}

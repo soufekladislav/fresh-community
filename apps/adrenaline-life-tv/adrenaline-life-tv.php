@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Adrenaline Life TV
  * Description: Online videokanály z YouTube na vlastním webu. Shortcode [adrenaline_life_tv].
- * Version: 0.1.2
+ * Version: 0.1.3
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Plugin URI: https://www.freshcrackers.cz/
@@ -19,7 +19,7 @@
 defined('ABSPATH') || exit;
 
 final class Adrenaline_Life_TV {
-    const VERSION = '0.1.2';
+    const VERSION = '0.1.3';
     const OPTION = 'adrenaline_life_tv_channels';
     const CATALOG_OPTION = 'adrenaline_life_tv_catalog_012';
     const GROUP = 'adrenaline_life_tv_settings';
@@ -272,7 +272,7 @@ final class Adrenaline_Life_TV {
 
         }
         ob_start(); ?>
-        <section class="altv" aria-label="Adrenaline Life TV" data-cmplz="<?php echo function_exists('cmplz_has_consent') ? '1' : '0'; ?>">
+        <section class="altv" aria-label="Adrenaline Life TV" data-cmplz="<?php echo (defined('cmplz_version') || defined('CMPLZ_VERSION') || function_exists('cmplz_has_consent') || function_exists('cmplz_get_option')) ? '1' : '0'; ?>">
           <header class="altv-head">
             <div class="altv-brand"><span class="altv-mark" aria-hidden="true">▶</span><strong>ADRENALINE <span>LIFE TV</span></strong></div>
             <a href="<?php echo esc_url(self::CHANNEL_URL); ?>" target="_blank" rel="noopener noreferrer">Náš YouTube kanál ↗</a>
