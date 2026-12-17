@@ -13,10 +13,12 @@
   "source_type": "YouTube embedded playlists and curated queues",
   "tests": {
     "js_unit": "pass",
-    "php_runtime": "pass: GitHub Actions PHP lint and standalone settings/shortcode",
+    "php_runtime": "pass: GitHub Actions lint and standalone settings/shortcode",
     "wordpress_integration": "pending",
     "youtube_embedded_playback": "pending",
-    "browser_mock": "pending: horizontal overflow corrected after first browser run"
+    "browser_mock": "pass: Chromium 320/375/768px, desktop, narrow container, 50 channels and simulated consent/muted autoplay",
+    "ci_url": "https://github.com/soufekladislav/fresh-community/actions/runs/50104496594",
+    "verified_source_commit": "0e6e766837ef4c94170055a538ff4c2f00db3c65"
   },
   "changelog": "AR styl, 5 témat a 5 vizitek, 7 zdrojů, bezpečné doplnění katalogu, náhodný souhlasem povolený tichý autoplay.",
   "max_channels": 50,
