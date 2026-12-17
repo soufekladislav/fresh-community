@@ -109,3 +109,8 @@ Aktualizace preferencí ukládá frontu dat k nahrazení, původní plán zůst�
 
 ### Fresh Community 0.2.30
 Zeď: portrétní fotografie ve čtverci s nezkráceným originálem a rozmazaným pozadím. Shorts a rozpoznaná výšková YouTube videa používají stejný čtverec a jediný přehrávač s rozmazaným statickým náhledem. Starší watch odkazy se detekují z náhledu pouze při viditelnosti, s cache a kontrolou oprávnění příspěvku. Nejednoznačné náhledy zůstávají v původním přehrávači. SVG sdílení a zvuk, stav zvuku v aria-pressed. Bez změn navigace, členství, oprávnění nebo dat příspěvků.
+
+
+## Adrenaline Life – doplňkové aplikace
+
+- **Adrenaline Life TV 0.1.0 (pilot)** – samostatný WordPress plugin pro tematické YouTube kanály, shortcode `[adrenaline_life_tv]`. [Zdroj a návod](apps/adrenaline-life-tv/readme.txt) · [Instalační balíček a manifest](Download/adrenaline-life-tv/). Nejde o součást aktualizačního ZIPu jádra Fresh Community. Zbývá ověřit na WordPressu, včetně reálného přehrávání a souhlasové platformy.
