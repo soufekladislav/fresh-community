@@ -1,0 +1,21 @@
+{
+  "name": "Adrenaline Life TV",
+  "slug": "adrenaline-life-tv",
+  "version": "0.1.0",
+  "status": "pilot",
+  "shortcode": "[adrenaline_life_tv]",
+  "requires_wp": "6.4",
+  "requires_php": "7.4",
+  "package": "https://raw.githubusercontent.com/soufekladislav/fresh-community/main/Download/adrenaline-life-tv/adrenaline-life-tv-0.1.0.zip",
+  "sha256": "ee689526b791760a8488b774bbd4e4cfa4596b03eb767386085feb8f8d080dfe",
+  "size_bytes": 9403,
+  "date": "2026-12-17",
+  "source_type": "YouTube embedded playlists",
+  "tests": {
+    "js_unit": "pass",
+    "php_runtime": "not available",
+    "wordpress_integration": "pending",
+    "youtube_embedded_playback": "pending"
+  },
+  "changelog": "Pilotní online TV s pěti kanály a shortcode. Přesun do Fresh Community beze změny instalačního ZIPu."
+}
