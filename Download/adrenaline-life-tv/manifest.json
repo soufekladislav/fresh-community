@@ -7,16 +7,16 @@
   "requires_wp": "6.4",
   "requires_php": "7.4",
   "package": "https://raw.githubusercontent.com/soufekladislav/fresh-community/main/Download/adrenaline-life-tv/adrenaline-life-tv-0.1.2.zip",
-  "sha256": "339cc15aec36b1dfd04572d689cbf7d775aa88bb3b53cdbaccf30c30b5d22bec",
-  "size_bytes": 14945,
+  "sha256": "1d887e4b5eee1643e825edba7225a0e93eceaf11b0e91fb6e7c2be178c92c474",
+  "size_bytes": 14961,
   "date": "2026-12-17",
   "source_type": "YouTube embedded playlists and curated queues",
   "tests": {
     "js_unit": "pass",
-    "php_runtime": "pass: GitHub Actions PHP 8.5.4 lint and standalone settings/shortcode",
+    "php_runtime": "pass: GitHub Actions PHP lint and standalone settings/shortcode",
     "wordpress_integration": "pending",
     "youtube_embedded_playback": "pending",
-    "browser_mock": "pending: CI runner pinned to Ubuntu 24.04"
+    "browser_mock": "pending: horizontal overflow corrected after first browser run"
   },
   "changelog": "AR styl, 5 témat a 5 vizitek, 7 zdrojů, bezpečné doplnění katalogu, náhodný souhlasem povolený tichý autoplay.",
   "max_channels": 50,

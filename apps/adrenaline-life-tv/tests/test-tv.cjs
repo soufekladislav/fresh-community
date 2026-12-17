@@ -30,7 +30,8 @@ const { execFileSync }=require('node:child_process');
  await page.screenshot({path:path.join(__dirname,'desktop.png'),fullPage:true});
  for(const width of [375,320,768]){
    await page.setViewportSize({width,height:812});
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+   const layout=await page.evaluate(()=>({width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,offenders:Array.from(document.querySelectorAll('.altv, .altv *')).map(el=>({class:el.className?.baseVal||el.className,tag:el.tagName,right:el.getBoundingClientRect().right,width:el.getBoundingClientRect().width})).filter(el=>el.right>window.innerWidth+1&&el.width>0).slice(0,12)}));
+   assert.ok(layout.scrollWidth<=layout.width,JSON.stringify(layout));
    assert.equal(await page.evaluate(()=>document.querySelector('.altv-screen').getBoundingClientRect().height >= 200),true);
    assert.equal(await page.locator('.altv-select').isVisible(),true);assert.equal(await page.locator('.altv-sidebar').isVisible(),false);
    await page.locator('.altv-select').selectOption('49');
