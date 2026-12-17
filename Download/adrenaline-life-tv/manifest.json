@@ -1,24 +1,27 @@
 {
   "name": "Adrenaline Life TV",
   "slug": "adrenaline-life-tv",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "status": "pilot",
   "shortcode": "[adrenaline_life_tv]",
   "requires_wp": "6.4",
   "requires_php": "7.4",
-  "package": "https://raw.githubusercontent.com/soufekladislav/fresh-community/main/Download/adrenaline-life-tv/adrenaline-life-tv-0.1.1.zip",
-  "sha256": "15e38e7268ca8b1e87f8523685e738c56d7279c286463c1b35639b5c264bfab7",
-  "size_bytes": 9986,
+  "package": "https://raw.githubusercontent.com/soufekladislav/fresh-community/main/Download/adrenaline-life-tv/adrenaline-life-tv-0.1.2.zip",
+  "sha256": "339cc15aec36b1dfd04572d689cbf7d775aa88bb3b53cdbaccf30c30b5d22bec",
+  "size_bytes": 14945,
   "date": "2026-12-17",
-  "source_type": "YouTube embedded playlists",
+  "source_type": "YouTube embedded playlists and curated queues",
   "tests": {
     "js_unit": "pass",
-    "php_runtime": "not available",
+    "php_runtime": "not available locally",
     "wordpress_integration": "pending",
     "youtube_embedded_playback": "pending",
-    "browser_mock": "blocked: local Chromium unavailable"
+    "browser_mock": "blocked locally: Chromium unavailable; CI scheduled on PR"
   },
-  "changelog": "Mobilní výběr, limit 50 kanálů, Fresh Core Console. Nastavení zachováno.",
+  "changelog": "AR styl, 5 témat a 5 vizitek, 7 zdrojů, bezpečné doplnění katalogu, náhodný souhlasem povolený tichý autoplay.",
   "max_channels": 50,
-  "fresh_console": true
+  "fresh_console": true,
+  "default_sources": 7,
+  "default_themes": 5,
+  "default_creators": 5
 }

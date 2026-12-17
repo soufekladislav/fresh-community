@@ -1,6 +1,6 @@
 === Adrenaline Life TV ===
 Contributors: freshcrackers
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 Requires at least: 6.4
 Requires PHP: 7.4
 
@@ -10,13 +10,13 @@ Pilot: vložení online videokanálů z oficiálního YouTube přehrávače.
 1. WordPress > Pluginy > Instalace pluginů > Nahrát plugin > vyberte ZIP, aktivujte.
 2. Fresh Core > Adrenaline Life TV > Nastavení, nebo Nastavení > Adrenaline Life TV. Zkontrolujte a upravte tematické kanály.
 3. Vložte shortcode [adrenaline_life_tv] do stránky (v Elementoru widget Shortcode).
-4. Na stránce klikněte na Spustit přehrávání; ověřte mobil, přepnutí kanálu, poslední video a návrat na začátek playlistu.
+4. Ověřte náhodné spuštění bez zvuku po udělení souhlasu, ruční spuštění, mobil, přepnutí kanálu a opakování playlistu.
 
 == Obsah ==
 Jeden kanál = jeden veřejný/unlisted playlist YouTube nebo až 150 jednotlivých
 video odkazů, jeden na řádek. Pro stovky videí doporučujeme playlist na YouTube:
 aktualizace se promítne bez dalšího importu. Lze použít i playlist jiného autora.
-Až 50 tematických kanálů. Odkaz na profil @tvůrce sám o sobě nestačí;
+Až 50 programových zdrojů seskupených do tematických kanálů. Odkaz na profil @tvůrce sám o sobě nestačí;
 použijte jeho konkrétní playlist. Vymazání názvu i zdroje odstraní daný kanál.
 Odkaz https://www.youtube.com/@AdrenalineLive zůstává u značky.
 Pro vlastní kanál vytvořte playlist a vložte jeho URL do volného řádku.
@@ -31,15 +31,36 @@ Předvyplněné pilotní zdroje (zjištěné 17. 12. 2026):
 * Via ferrata – Po horách s Peťom, 7 položek:
   https://www.youtube.com/playlist?list=PLgn_isgHaA0Jwj1XQTqqjiF2qyw0Ugaw4
 
-Celkem orientačně 152 položek ve čtyřech zdrojích; počet se může změnit.
+* Outdoor a survival – Deflector Bushcraft, 3 videa:
+  https://www.youtube.com/watch?v=y_7w8JbQny8
+  https://www.youtube.com/watch?v=AY18GcgunJg
+  https://www.youtube.com/watch?v=oT9on7NiRnA
+* Cyklistika – Trail Hunter, 3 videa:
+  https://www.youtube.com/watch?v=F3klS7ZQqNQ
+  https://www.youtube.com/watch?v=yEqWCw0YjAg
+  https://www.youtube.com/watch?v=ixLUEUzXCfQ
+* Adrenalinové sporty – Summit Adventures | Marek Zíka, 2 videa:
+  https://www.youtube.com/watch?v=r21giMazuTU
+  https://www.youtube.com/watch?v=AxlrYBuxSso
+
+Celkem orientačně 160 položek v sedmi zdrojích a pěti hlavních tématech; počet
+položek playlistů se může měnit. Nové zdroje jsou ručně vybraná videa (ne celé
+playlisty). Vizitky odkazují na veřejné profily pěti autorů bez tvrzení o spolupráci.
 Odkazy byly ověřeny na veřejných stránkách YouTube, nikoliv přehratelnost
 všech jednotlivých videí v iframe. Nejedná se o nahraná videa ve WordPressu.
 Projděte obsah a ověřte možnost vložení před publikací.
 Cizí videa nejsou vlastním obsahem ani potvrzenými partnery.
 
 Nejsou potřeba API klíče, cron, databázové tabulky ani serverové ukládání videí.
-Přehrávač se načte až po kliknutí návštěvníka. Obsah, reklamy, ovládání,
-dostupnost, automatické přehrávání a opakování zajišťuje YouTube.
+Náhodný zdroj se vybere v prohlížeči při načtení shortcode, i při cachování stránky.
+Automatické přehrávání jednoho přehrávače na stránce až po souhlasu Complianz
+(marketing/YouTube), viditelnosti více než poloviny přehrávače a pouze na aktivní
+stránce. Oficiální IFrame API ztlumí zvuk před playVideo; kód YouTube se načte
+až po souhlasu. Odvolání souhlasu odstraní iframe. Bez dostupného Complianz
+nelze spustit automaticky; ruční tlačítko umožní informované načtení.
+Pokud prohlížeč autoplay zablokuje, použijte nativní tlačítko přehrávače.
+Obsah, reklamy, ovládání, dostupnost a opakování zajišťuje YouTube.
+Nevytváříme souběžné přehrávače na pozadí, nenahráváme video na vlastní server.
 Nejde o synchronizované 24hodinové živé vysílání ani přesný televizní program.
 Sestavy z jednotlivých videí jsou nativní fronty YouTube; pro jisté opakování
 celé dramaturgie použijte playlist. Prohlížeč může autoplay zablokovat.
@@ -52,12 +73,24 @@ Fresh Description a Fresh Tabs. Fresh Core má modul rozpoznat automaticky po in
 Je zachován původní shortcode, nastavení i administrační cesta. Update URI vyhrazuje
 identitu pluginu; automatická distribuce přes centrální aktualizační službu není
 součástí tohoto vydání. Mobilní zobrazení používá nativní výběr kanálu; na desktopu
-je seznam samostatně rolovatelný. Přebírá dostupné designové tokeny Fresh.
-Původní uložené nastavení není při aktualizaci přepsáno. Testovací Short byl odstraněn
+je seznam samostatně rolovatelný. Styl AR podle Fresh Community: #9EC415,
+#E40058, černá, Poppins (přebírá lokálně načtenou rodinu z webu; fallback Arial).
+Na první administraci po aktualizaci se k uloženým neprázdným zdrojům doplní
+nové doporučené pořady, metadata katalogu a názvy nezměněných pilotních řádků.
+Vlastní zdroje, názvy a výslovně uložená metadata se nepřepisují; prázdná
+konfigurace zůstane prázdná. Tlačítko Doplnit doporučené pořady a vizitky doplní
+chybějící doporučené položky do limitu 50 bez duplikace identických zdrojů.
+ Testovací Short byl odstraněn
 jen z výchozích zdrojů nové konfigurace; u již uložených zdrojů jej lze odstranit
 vymazáním názvu a zdroje kanálu. Samotné video na YouTube zůstává beze změny.
 
 == Changelog ==
+= 0.1.2 =
+* AR vizuál: Poppins, černá, zelená #9EC415, růžová #E40058; mobilní 320 px a úzký kontejner.
+* Pět témat, sedm zdrojů, pět vizitek; katalogové doplnění bez přepsání vlastního obsahu.
+* Náhodný výběr, viditelnost a Complianz před automatickým spuštěním; oficiální API ztlumí přehrávač před spuštěním.
+* Testy JS, PHP parseru/shortcode a CI browser testy s mockovaným YouTube (reálný WordPress zatím k ověření).
+
 = 0.1.1 =
 * Kompaktní výběr kanálu na mobilu, responzivní rozložení v úzkém kontejneru.
 * Rozšíření limitu na 50 zdrojů, seskupení prázdných položek v administraci.

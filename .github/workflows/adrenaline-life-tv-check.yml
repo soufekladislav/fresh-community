@@ -1,0 +1,38 @@
+name: Adrenaline Life TV checks
+on:
+  pull_request:
+    paths:
+      - 'apps/adrenaline-life-tv/**'
+      - 'Download/adrenaline-life-tv/**'
+      - '.github/workflows/adrenaline-life-tv-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP lint and standalone settings tests
+        run: |
+          php -v
+          php -l apps/adrenaline-life-tv/adrenaline-life-tv.php
+          php apps/adrenaline-life-tv/tests/test-adrenaline-life-tv.php
+      - name: JavaScript unit tests
+        run: node apps/adrenaline-life-tv/tests/test-tv-unit.cjs
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Mobile, desktop and consent browser tests
+        run: node apps/adrenaline-life-tv/tests/test-tv.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adrenaline-life-tv-layout
+          path: apps/adrenaline-life-tv/tests/*.png
+          if-no-files-found: ignore
