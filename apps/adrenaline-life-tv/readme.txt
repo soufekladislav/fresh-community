@@ -1,6 +1,6 @@
 === Adrenaline Life TV ===
 Contributors: freshcrackers
-Stable tag: 0.1.2
+Stable tag: 0.1.3
 Requires at least: 6.4
 Requires PHP: 7.4
 
@@ -53,11 +53,7 @@ Cizí videa nejsou vlastním obsahem ani potvrzenými partnery.
 
 Nejsou potřeba API klíče, cron, databázové tabulky ani serverové ukládání videí.
 Náhodný zdroj se vybere v prohlížeči při načtení shortcode, i při cachování stránky.
-Automatické přehrávání jednoho přehrávače na stránce až po souhlasu Complianz
-(marketing/YouTube), viditelnosti více než poloviny přehrávače a pouze na aktivní
-stránce. Oficiální IFrame API ztlumí zvuk před playVideo; kód YouTube se načte
-až po souhlasu. Odvolání souhlasu odstraní iframe. Bez dostupného Complianz
-nelze spustit automaticky; ruční tlačítko umožní informované načtení.
+Jeden viditelný přehrávač se spustí ztlumeně. S Complianz čeká na souhlas pro YouTube nebo marketing, bez Complianz načte YouTube automaticky. Odvolání souhlasu odstraní iframe.
 Pokud prohlížeč autoplay zablokuje, použijte nativní tlačítko přehrávače.
 Obsah, reklamy, ovládání, dostupnost a opakování zajišťuje YouTube.
 Nevytváříme souběžné přehrávače na pozadí, nenahráváme video na vlastní server.
@@ -85,6 +81,9 @@ jen z výchozích zdrojů nové konfigurace; u již uložených zdrojů jej lze 
 vymazáním názvu a zdroje kanálu. Samotné video na YouTube zůstává beze změny.
 
 == Changelog ==
+= 0.1.3 =
+Lokální Poppins, zalomení kanálů a automatické spuštění při návratu do záběru.
+
 = 0.1.2 =
 * AR vizuál: Poppins, černá, zelená #9EC415, růžová #E40058; mobilní 320 px a úzký kontejner.
 * Pět témat, sedm zdrojů, pět vizitek; katalogové doplnění bez přepsání vlastního obsahu.

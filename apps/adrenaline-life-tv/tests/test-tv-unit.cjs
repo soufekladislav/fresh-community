@@ -51,7 +51,7 @@ function frame(f){return f.screen.children[0]===f.welcome?null:f.screen.children
   const manual=setup({random:0.98}),f=manual.fixtures[0];
   assert.equal(f.title.textContent,'Kanál 50');assert.equal(f.picker.value,'49');
   assert.equal(f.welcomeTitle.textContent,'Kanál 50');
-  visibility(manual.observers[0],1);assert.equal(frame(f),null);
+  visibility(manual.observers[0],1);assert.ok(frame(f));
   f.buttons[0].click();let url=new URL(frame(f).src);
   assert.equal(url.hostname,'www.youtube-nocookie.com');assert.equal(url.pathname,'/embed/videoseries');assert.equal(url.searchParams.get('list'),channels[0].ids[0]);assert.equal(url.searchParams.get('loop'),'1');
   f.buttons[1].click();url=new URL(frame(f).src);
@@ -73,5 +73,6 @@ function frame(f){return f.screen.children[0]===f.welcome?null:f.screen.children
   const hidden=setup({cmp:true,granted:true});visibility(hidden.observers[0],0.8);
   await new Promise(resolve=>setImmediate(resolve));visibility(hidden.observers[0],0.2);
   hidden.instances[0].events.onReady({target:hidden.instances[0]});assert.deepEqual(hidden.sequence,[]);
+  visibility(hidden.observers[0],0.9);assert.deepEqual(hidden.sequence,['mute','play']);
   console.log('PASS: random source, grouped indices, 50 channels, explicit play, no load without consent, consent/visibility-gated autoplay, mute before play, single automatic player, revoke and late callbacks.');
 })().catch(err=>{console.error(err);process.exit(1);});
