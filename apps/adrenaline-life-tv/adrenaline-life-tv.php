@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Adrenaline Life TV
  * Description: Online videokanály z YouTube na vlastním webu. Shortcode [adrenaline_life_tv].
- * Version: 0.1.4
+ * Version: 0.1.5
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Plugin URI: https://www.freshcrackers.cz/
@@ -19,7 +19,7 @@
 defined('ABSPATH') || exit;
 
 final class Adrenaline_Life_TV {
-    const VERSION = '0.1.4';
+    const VERSION = '0.1.5';
     const OPTION = 'adrenaline_life_tv_channels';
     const CATALOG_OPTION = 'adrenaline_life_tv_catalog_012';
     const GROUP = 'adrenaline_life_tv_settings';
@@ -267,7 +267,7 @@ final class Adrenaline_Life_TV {
 
         }
         ob_start(); ?>
-        <section class="altv" aria-label="Adrenaline Life TV" data-cmplz="<?php echo (defined('cmplz_version') || defined('CMPLZ_VERSION') || function_exists('cmplz_has_consent') || function_exists('cmplz_get_option')) ? '1' : '0'; ?>">
+        <section class="altv" aria-label="Adrenaline Life TV">
           <header class="altv-head">
             <div class="altv-brand"><span class="altv-mark" aria-hidden="true">▶</span><strong>ADRENALINE <span>LIFE TV</span></strong></div>
           </header>
@@ -282,7 +282,7 @@ final class Adrenaline_Life_TV {
                     <h2 class="altv-welcome-title"><?php echo esc_html($channels[0]['title']); ?></h2>
                     <p>Pusťte si vybraný kanál. Přehrávání zajišťuje YouTube.</p>
                     <button class="altv-start" type="button">Spustit přehrávání</button>
-                    <small>Video se přehrává přímo na této stránce.</small>
+                    <small>Kliknutím na přehrávání nebo na kanál načteš video z YouTube.</small>
                   </div>
                 </div>
                 <div class="altv-info">

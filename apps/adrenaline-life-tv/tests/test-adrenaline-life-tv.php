@@ -89,8 +89,8 @@ function wp_safe_remote_get($url,$args){if($url!==ALTV_Updates::BASE.'manifest.j
 function wp_remote_retrieve_response_code($r){return 200;}
 function wp_remote_retrieve_body($r){return json_encode($GLOBALS['test_manifest']);}
 function is_wp_error($v){return false;}
-$test_manifest=['version'=>'0.1.5','slug'=>'adrenaline-life-tv','package'=>ALTV_Updates::BASE.'adrenaline-life-tv-0.1.5.zip','sha256'=>str_repeat('a',64)];
+$test_manifest=['version'=>'0.1.6','slug'=>'adrenaline-life-tv','package'=>ALTV_Updates::BASE.'adrenaline-life-tv-0.1.6.zip','sha256'=>str_repeat('a',64)];
 $file='adrenaline-life-tv/adrenaline-life-tv.php';
-if ((ALTV_Updates::check(false,[],$file,[])['version']??'')!=='0.1.5') throw new RuntimeException('Update failed');
+if ((ALTV_Updates::check(false,[],$file,[])['version']??'')!=='0.1.6') throw new RuntimeException('Update failed');
 $test_manifest['package']='https://example.org/file.zip';
 if (ALTV_Updates::check(false,[],$file,[])!==false) throw new RuntimeException('External URL');

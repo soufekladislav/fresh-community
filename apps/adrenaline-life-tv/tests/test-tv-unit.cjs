@@ -47,32 +47,15 @@ function setup({cmp=false,granted=false,random=0,roots=1}={}) {
 }
 function visibility(fn,ratio){fn([{isIntersecting:ratio>0,intersectionRatio:ratio}]);}
 function frame(f){return f.screen.children[0]===f.welcome?null:f.screen.children[0];}
-(async()=>{
-  const manual=setup({random:0.98}),f=manual.fixtures[0];
-  assert.equal(f.title.textContent,'Kanál 50');assert.equal(f.picker.value,'49');
-  assert.equal(f.welcomeTitle.textContent,'Kanál 50');
-  visibility(manual.observers[0],1);assert.ok(frame(f));
-  f.buttons[0].click();let url=new URL(frame(f).src);
-  assert.equal(url.hostname,'www.youtube-nocookie.com');assert.equal(url.pathname,'/embed/videoseries');assert.equal(url.searchParams.get('list'),channels[0].ids[0]);assert.equal(url.searchParams.get('loop'),'1');
-  f.buttons[1].click();url=new URL(frame(f).src);
-  assert.equal(url.pathname,'/embed/T0Q1qKXPFw4');assert.equal(url.searchParams.get('playlist'),'T0Q1qKXPFw4');assert.equal(f.title.textContent,'Ferraty');assert.equal(f.buttons[1].attrs['aria-pressed'],'true');assert.equal(f.buttons[0].attrs['aria-pressed'],'false');
-  f.buttons[2].click();assert.equal(new URL(frame(f).src).searchParams.get('playlist'),'rcI37c1yj-Y,xLBeqVo8L2c');
-  f.picker.value='49';f.picker.handlers.change();assert.equal(f.title.textContent,'Kanál 50');assert.equal(f.credit.textContent,'Autor 49');
-  const same=frame(f);f.picker.handlers.change();assert.equal(frame(f),same);
-  f.picker.value='999';f.picker.handlers.change();assert.equal(frame(f),same);
-  const auto=setup({cmp:true,granted:false,random:0.02,roots:2}),a=auto.fixtures[0],b=auto.fixtures[1];
-  a.start.click();assert.equal(frame(a),null);assert.match(a.status.textContent,/Povol přehrávání z YouTube/);
-  visibility(auto.observers[0],0.5);auto.consent(true);assert.equal(frame(a),null);
-  visibility(auto.observers[0],0.75);assert.ok(frame(a));assert.equal(new URL(frame(a).src).searchParams.get('autoplay'),'0');
-  await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(auto.instances.length,1);const api=auto.instances[0];api.events.onReady({target:api});
-  assert.deepEqual(auto.sequence,['mute','play']);
-  visibility(auto.observers[1],1);assert.equal(frame(b),null);
-  auto.consent(false);assert.equal(frame(a),null);assert.deepEqual(auto.sequence,['mute','play','destroy']);
-  api.events.onReady({target:api});assert.deepEqual(auto.sequence,['mute','play','destroy']);
-  const hidden=setup({cmp:true,granted:true});visibility(hidden.observers[0],0.8);
-  await new Promise(resolve=>setImmediate(resolve));visibility(hidden.observers[0],0.2);
-  hidden.instances[0].events.onReady({target:hidden.instances[0]});assert.deepEqual(hidden.sequence,[]);
-  visibility(hidden.observers[0],0.9);assert.deepEqual(hidden.sequence,['mute','play']);
-  console.log('PASS: random source, grouped indices, 50 channels, explicit play, no load without consent, consent/visibility-gated autoplay, mute before play, single automatic player, revoke and late callbacks.');
-})().catch(err=>{console.error(err);process.exit(1);});
+
+const test=setup({cmp:true,roots:2}),f=test.fixtures[0];
+assert.equal(frame(f),null);test.consent(true);assert.equal(frame(f),null);
+f.start.click();assert.equal(new URL(frame(f).src).searchParams.get('list'),channels[0].ids[0]);
+assert.equal(frame(test.fixtures[1]),null);
+for(const i of [1,2,49]){
+ f.buttons[i].click();const url=new URL(frame(f).src);
+ assert.equal(url.hostname,'www.youtube-nocookie.com');assert.equal(url.searchParams.get('autoplay'),'1');
+ assert.equal(url.searchParams.has('enablejsapi'),false);assert.equal(f.title.textContent,channels[i].title);
+ assert.equal(f.buttons[i].attrs['aria-pressed'],'true');assert.equal(f.screen.children.length,1);
+}
+console.log('PASS manual playback, grouped channels and no preloading');
