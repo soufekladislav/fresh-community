@@ -12,13 +12,14 @@ const { execFileSync }=require('node:child_process');
  const page=await browser.newPage({viewport:{width:1250,height:850}});
  await page.route('https://www.youtube-nocookie.com/**',r=>{requests++;return r.fulfill({status:200,body:'<p>Mock player</p>',contentType:'text/html'});});
  await page.setContent(html);
- await page.evaluate(()=>{Math.random=()=>0.98;delete window.IntersectionObserver;});
+ await page.evaluate(()=>{document.dispatchEvent(new Event('visibilitychange'));});
  await page.addScriptTag({path:path.join(dir,'tv.js')});
  assert.equal(await page.locator('iframe').count(),0);
  assert.equal(requests,0);
- assert.equal(await page.locator('.altv-now').textContent(),'Kanál 50');
+ assert.equal(await page.locator('.altv-now').textContent(),await page.locator('.altv-welcome-title').textContent());
  assert.equal(await page.locator('.altv-creator').count(),0);
- await page.locator('.altv-channel[data-index="0"]').click();
+ await page.waitForTimeout(300);assert.equal(requests,0);
+ await page.locator('.altv-start').click();
  await page.locator('iframe').waitFor();
  let src = new URL(await page.locator('iframe').getAttribute('src'));
  assert.equal(src.hostname,'www.youtube-nocookie.com');assert.equal(src.pathname,'/embed/videoseries');assert.equal(src.searchParams.get('list'),'PLTEd1C6fN50xwhBvMoGlqZibdRxcrwko3');
@@ -51,34 +52,8 @@ const { execFileSync }=require('node:child_process');
  await page.locator('.altv').evaluate(el=>el.style.width='450px');
  assert.equal(await page.locator('.altv-select').count(),0);
  assert.equal(await page.locator('.altv-sidebar').isVisible(),true);
- // Consent and actual IntersectionObserver; YouTube API mocked, no real network.
- const auto=await browser.newPage({viewport:{width:1250,height:850}});
- await auto.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({status:200,body:'<p>Mock player</p>',contentType:'text/html'}));
- await auto.setContent(html);
- await auto.evaluate(()=>{
-   window.testConsent=false;window.playSequence=[];
-   window.cmplz_has_consent=()=>true;
-   window.cmplz_has_service_consent=(service,category)=>service==='youtube' && category==='marketing' && window.testConsent;
-   const manage=document.createElement('button');manage.className='cmplz-manage-consent';manage.onclick=()=>window.opened=true;document.body.appendChild(manage);
-   window.YT={Player:class {
-     constructor(frame,opts){this.frame=frame;setTimeout(()=>opts.events.onReady({target:this}),10);}
-     mute(){window.playSequence.push('mute');}
-     playVideo(){window.playSequence.push('play');}
-     destroy(){window.playSequence.push('destroy');}
-   }};
-   Math.random=()=>0;
- });
- await auto.addScriptTag({path:path.join(dir,'tv.js')});
- assert.equal(await auto.locator('iframe').count(),0);
- await auto.getByRole('button',{name:'Nastavit souhlas pro YouTube'}).click();
- assert.equal(await auto.locator('iframe').count(),0);
- assert.ok(await auto.evaluate(()=>window.opened));
- await auto.evaluate(()=>{window.testConsent=true;document.dispatchEvent(new Event('cmplz_status_change'));});
- await auto.waitForFunction(()=>window.playSequence.join(',')==='mute,play');
- assert.equal(await auto.locator('iframe').count(),1);
- await auto.evaluate(()=>{window.testConsent=false;document.dispatchEvent(new Event('cmplz_status_change'));});
- assert.equal(await auto.locator('iframe').count(),0);
- assert.equal(await auto.getByRole('button',{name:'Nastavit souhlas pro YouTube'}).isVisible(),true);
+ await page.evaluate(()=>document.dispatchEvent(new Event('cmplz_revoke')));
+ assert.equal(await page.locator('iframe').count(),0);
  await browser.close();
- console.log('PASS: PHP-rendered shortcode, 320/375/768px and narrow container, 50 channels, creator cards, consent-gated muted autoplay and revoke. YouTube mocked.');
+ console.log('PASS manual start, mobile list, desktop, revoke. YouTube mocked.');
 })().catch(err=>{console.error(err);process.exit(1)});

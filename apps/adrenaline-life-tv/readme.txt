@@ -1,6 +1,6 @@
 === Adrenaline Life TV ===
 Contributors: freshcrackers
-Stable tag: 0.1.4
+Stable tag: 0.1.5
 Requires at least: 6.4
 Requires PHP: 7.4
 
@@ -10,7 +10,7 @@ Pilot: vložení online videokanálů z oficiálního YouTube přehrávače.
 1. WordPress > Pluginy > Instalace pluginů > Nahrát plugin > vyberte ZIP, aktivujte.
 2. Fresh Core > Adrenaline Life TV > Nastavení, nebo Nastavení > Adrenaline Life TV. Zkontrolujte a upravte tematické kanály.
 3. Vložte shortcode [adrenaline_life_tv] do stránky (v Elementoru widget Shortcode).
-4. Ověřte náhodné spuštění bez zvuku po udělení souhlasu, ruční spuštění, mobil, přepnutí kanálu a opakování playlistu.
+4. Ověřte ruční spuštění, mobil, přepnutí kanálu a opakování playlistu.
 
 == Obsah ==
 Jeden kanál = jeden veřejný/unlisted playlist YouTube nebo až 150 jednotlivých
@@ -52,8 +52,7 @@ Projděte obsah a ověřte možnost vložení před publikací.
 Cizí videa nejsou vlastním obsahem ani potvrzenými partnery.
 
 Nejsou potřeba API klíče, cron, databázové tabulky ani serverové ukládání videí.
-Náhodný zdroj se vybere v prohlížeči při načtení shortcode, i při cachování stránky.
-Jeden viditelný přehrávač se spustí ztlumeně. S Complianz čeká na souhlas pro YouTube nebo marketing, bez Complianz načte YouTube automaticky. Odvolání souhlasu odstraní iframe.
+Přehrávač se načte až po kliknutí na tlačítko nebo kanál. Souhlasy spravuje web.
 Pokud prohlížeč autoplay zablokuje, použijte nativní tlačítko přehrávače.
 Obsah, reklamy, ovládání, dostupnost a opakování zajišťuje YouTube.
 Nevytváříme souběžné přehrávače na pozadí, nenahráváme video na vlastní server.
@@ -66,11 +65,7 @@ plugin sám nenahrazuje souhlasovou platformu.
 == Fresh Core ==
 Plugin deklaruje standardní hlavičky Fresh Console, Fresh Admin Slug, Fresh Icon,
 Fresh Description a Fresh Tabs. Fresh Core má modul rozpoznat automaticky po instalaci.
-Je zachován původní shortcode, nastavení i administrační cesta. Update URI vyhrazuje
-identitu pluginu; automatická distribuce přes centrální aktualizační službu není
-součástí tohoto vydání. Mobilní zobrazení používá nativní výběr kanálu; na desktopu
-je seznam samostatně rolovatelný. Styl AR podle Fresh Community: #9EC415,
-#E40058, černá, Poppins (přebírá lokálně načtenou rodinu z webu; fallback Arial).
+Je zachován původní shortcode, nastavení i administrační cesta. Aktualizace používají manifest Fresh Crackers a kontrolu SHA-256. Na mobilu jsou kanály pod videem, na desktopu vpravo. Poppins je součástí balíčku.
 Na první administraci po aktualizaci se k uloženým neprázdným zdrojům doplní
 nové doporučené pořady, metadata katalogu a názvy nezměněných pilotních řádků.
 Vlastní zdroje, názvy a výslovně uložená metadata se nepřepisují; prázdná
@@ -81,6 +76,9 @@ jen z výchozích zdrojů nové konfigurace; u již uložených zdrojů jej lze 
 vymazáním názvu a zdroje kanálu. Samotné video na YouTube zůstává beze změny.
 
 == Changelog ==
+= 0.1.5 =
+Ruční spuštění dle verze 0.1.0, bez načítání YouTube při otevření stránky.
+
 = 0.1.4 =
 Aktualizace z Fresh Crackers, kontrola SHA-256, souhlas YouTube přes Complianz. Seznam kanálů na mobilu pod videem, bez veřejných vizitek.
 
